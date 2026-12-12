@@ -1,0 +1,141 @@
+benchmark_points <- function(density, side, seed) {
+  set.seed(seed, kind = "Mersenne-Twister", normal.kind = "Inversion")
+  n <- as.integer(density * side^2)
+  x <- round(stats::runif(n, 0.1, side - 0.1), 2)
+  y <- round(stats::runif(n, 0.1, side - 0.1), 2)
+  layer <- findInterval(stats::runif(n), c(0.2, 0.45, 0.7)) + 1L
+  centers <- c(0, 4, 12, 23)[layer] + (layer > 1) * (2 * sin(x / 8) + y / side)
+  z <- round(stats::rnorm(n, centers, c(0.3, 1, 2, 3)[layer]), 2)
+  totals <- as.integer(findInterval(stats::runif(n), c(0.45, 0.85, 0.98)) + 1L)
+  returns <- as.integer(floor(stats::runif(n) * totals) + 1)
+  list(x = x, y = y, z = z, i = as.integer(20 + 4 * pmax(z, 0)),
+       ReturnNumber = returns, NumberOfReturns = totals)
+}
+
+benchmark_case <- function(id, level, metric, dataset, n, density, params, run) {
+  list(
+    metadata = data.frame(
+      case = id, level = level, metric = metric, dataset = dataset, points = n,
+      density_pts_per_m2 = density,
+      parameters = paste(vapply(names(params), function(name) {
+        paste0(name, "=", paste(params[[name]], collapse = "/"))
+      }, character(1)), collapse = ", "),
+      stringsAsFactors = FALSE
+    ),
+    run = run
+  )
+}
+
+vector_case <- function(metric, points, density, reference, params = list(), suffix = "") {
+  force(metric)
+  name <- paste0("metrics_", metric)
+  args <- c(points[intersect(names(formals(reference[[name]])), names(points))], params)
+  if ("pixel_size" %in% names(formals(reference[[name]])) && is.null(args$pixel_size)) {
+    args$pixel_size <- params$pixel_size <- 1
+  }
+  defaults <- formals(reference[[name]])
+  for (parameter in setdiff(intersect(c("zmin", "vox_size", "pixel_size", "dz", "bw"),
+                                      names(defaults)), names(params))) {
+    params[[parameter]] <- eval(defaults[[parameter]], envir = baseenv())
+  }
+  benchmark_case(paste0("vector-", metric, suffix), "vector", metric, "synthetic",
+                 length(points$z), density, params,
+                 function(implementation, is_reference) do.call(implementation[[name]], args))
+}
+
+pixel_case <- function(metric, las, res, dataset, density = NA_real_, suffix = "") {
+  force(las)
+  force(res)
+  shortcut <- paste0(".metrics_", metric)
+  benchmark_case(paste0("pixel-", metric, suffix), "pixel", metric, dataset,
+                 lidR::npoints(las), density, list(pixel_res = res, zmin = NA),
+                 function(implementation, is_reference) {
+                   formula <- implementation[[shortcut]]
+                   if (is_reference) formula <- legacy_formula(formula)
+                   lidR::pixel_metrics(las, formula, res = res, pkg = "terra")
+                 })
+}
+
+catalog_case <- function(points, directory, res, chunk_size, density) {
+  tiles <- file.path(directory, "tiles")
+  dir.create(tiles)
+  groups <- 1L + (points$x >= chunk_size) + 2L * (points$y >= chunk_size)
+  for (tile in seq_len(4L)) {
+    data <- lapply(points, function(values) values[groups == tile])
+    las <- suppressMessages(metric_las(data))
+    lidR::writeLAS(las, file.path(tiles, paste0("tile-", tile, ".laz")))
+  }
+  benchmark_case("catalog-set2", "catalog", "set2", "synthetic-4-laz",
+                 length(points$z), density,
+                 list(pixel_res = res, chunk_size = chunk_size, requested_buffer = 0,
+                      wall_to_wall = TRUE, zmin = NA, output = "GeoTIFF-FLT8S"),
+                 function(implementation, is_reference) {
+                   catalog <- suppressMessages(lidR::readLAScatalog(
+                     tiles, progress = FALSE, chunk_size = chunk_size, chunk_buffer = 0
+                   ))
+                   lidR::opt_progress(catalog) <- FALSE
+                   formula <- implementation$.metrics_set2
+                   if (is_reference) formula <- legacy_formula(formula)
+                   result <- lidR::pixel_metrics(catalog, formula, res = res, pkg = "terra")
+                   output <- file.path(directory, if (is_reference) "reference.tif" else "candidate.tif")
+                   terra::writeRaster(result, output, datatype = "FLT8S", overwrite = TRUE)
+                 })
+}
+
+make_cases <- function(mode, directory, reference, selected) {
+  density <- 5
+  vector_points <- benchmark_points(density, side = 20, seed = 8101L)
+  pixel_points <- benchmark_points(density, side = 40, seed = 8102L)
+  las <- suppressMessages(metric_las(pixel_points))
+  metrics <- c("basic", "HOME", "voxels", "set1", "set2", "set3")
+  if (mode == "full") {
+    metrics <- c(metrics, "percentiles", "percabove", "canopydensity", "dispersion", "echo",
+                 "echo2", "interval", "lad", "Lmoments", "kde", "rumple", "texture")
+  }
+  cases <- lapply(metrics, vector_case, points = vector_points, density = density,
+                  reference = reference)
+  cases <- c(cases, list(
+    pixel_case("set2", las, 20, "synthetic", density),
+    pixel_case("set3", las, 20, "synthetic", density)
+  ))
+  if (is.null(selected) || identical(selected, "catalog-set2")) {
+    catalog_points <- benchmark_points(density, side = 80, seed = 8103L)
+    cases <- c(cases, list(catalog_case(catalog_points, directory, res = 20,
+                                      chunk_size = 40, density = density)))
+  }
+
+  if (mode == "full") {
+    for (value in c(1, 10, 25, 50, 100)) {
+      id <- paste0("-density-", value)
+      if (is.null(selected) || identical(selected, paste0("vector-set3", id))) {
+        points <- benchmark_points(value, side = 20, seed = 8101L)
+        cases <- c(cases, list(vector_case("set3", points, value, reference, suffix = id)))
+      }
+    }
+    for (value in c(0.25, 0.5, 2)) {
+      cases <- c(cases, list(vector_case("voxels", vector_points, density, reference,
+                                        list(vox_size = value), paste0("-voxel-", value))))
+    }
+    for (value in c(0, 2, 5)) {
+      cases <- c(cases, list(vector_case("set3", vector_points, density, reference,
+                                        list(zmin = value), paste0("-zmin-", value))))
+    }
+    for (value in c(10, 25, 30, 50)) {
+      cases <- c(cases, list(pixel_case("set3", las, value, "synthetic", density,
+                                       paste0("-res-", value))))
+    }
+    if (is.null(selected) || grepl("-megaplot$", selected)) {
+      path <- system.file("extdata", "Megaplot.laz", package = "lidR", mustWork = TRUE)
+      megaplot <- lidR::readLAS(path)
+      cases <- c(cases, list(
+        pixel_case("set2", megaplot, 20, "lidR-Megaplot.laz", suffix = "-megaplot"),
+        pixel_case("set3", megaplot, 20, "lidR-Megaplot.laz", suffix = "-megaplot")
+      ))
+    }
+  }
+  if (!is.null(selected)) {
+    cases <- Filter(function(case) identical(case$metadata$case, selected), cases)
+    if (!length(cases)) stop("Unknown benchmark case for ", mode, " mode: ", selected)
+  }
+  cases
+}

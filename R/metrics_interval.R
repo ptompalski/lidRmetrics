@@ -40,6 +40,7 @@
 #' }
 #'
 #' @return A named list of percentages (numeric) for each interval.
+#' @export
 #'
 #' @examples
 #' library(lidR)

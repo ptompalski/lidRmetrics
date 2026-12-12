@@ -1,0 +1,44 @@
+#ifndef LIDRMETRICS_VOXELS_H
+#define LIDRMETRICS_VOXELS_H
+
+#include <cstddef>
+#include <optional>
+#include <vector>
+
+namespace lidrmetrics {
+
+struct Voxel {
+    double x;
+    double y;
+    double z;
+};
+
+struct VoxelCounts {
+    long double total = 0;
+    long double under_canopy = 0;
+    long double open_gap = 0;
+    long double closed_gap = 0;
+    std::size_t euphotic = 0;
+    std::size_t oligophotic = 0;
+};
+
+struct VerticalStructure {
+    double rumple;
+    double sd;
+    double cv;
+};
+
+std::optional<std::vector<Voxel>> occupied_voxels(const double* x, const double* y,
+                                                 const double* z, std::size_t size,
+                                                 double cutoff);
+
+VoxelCounts count_voxels(const std::vector<Voxel>& occupied,
+                         const double* x, std::size_t nx, const double* y, std::size_t ny,
+                         const double* z, std::size_t nz);
+
+VerticalStructure vertical_structure(const int* counts, const double* breaks,
+                                     std::size_t bins, double vox_size);
+
+} // namespace lidrmetrics
+
+#endif

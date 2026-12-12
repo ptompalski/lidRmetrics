@@ -1,6 +1,6 @@
 # lidRmetrics — native C++ / Rcpp refactoring plan
 
-Status: proposed and ready for implementation; no code changes or new benchmarks yet.
+Status: Phase 1 complete on `dev` with local Windows verification. See the [Phase 1 benchmarks](benchmarks/PHASE1.md) and [Phase 0 baseline](benchmarks/BASELINE.md).
 Baseline: main at aa9f66f957f99b4e938ff874e52936d79e6f3452 (lidRmetrics 0.1.5).
 Development branch: dev. Candidate release: 0.2.0 (subject to compatibility decisions).
 Read AGENTS.md and WORK_JOURNAL.md before starting. Work phase by phase; keep main stable.
@@ -48,14 +48,21 @@ Metric sets repeat validation, height filtering, basic statistics, sorting and l
 | High | metrics_voxels() returns NULL if no occupied voxels | Define stable named output for empty inputs; review NA vs zero |
 | High | Voxel zmin is applied after coordinate rounding | Preserve legacy; decide and document if a change is needed |
 | High | metrics_voxstructure() computes vzrumple from Euclidean distance between normalized histogram frequencies and height coordinates; may not represent vertical profile length | Verify scientific reference and intended definition; isolate correction and document impact |
+| Medium | Lefsky euphotic classification uses `Z >= 0.65 * Zmax` on occupied columns. The code comment describes the upper 65% of the canopy. | Confirm the intended cutoff and orientation against the reference before updating the formula or its explanation |
 | Medium | HOME empty input, zero intensity and tied heights | Characterize legacy selection and define approved edge-case policy |
 | Medium | echo2 missing return categories are NA; KeepReturns and output order need tests | Decide whether zero counts are preferable; preserve historical output until approved |
+| High | `metrics_echo2()` converts table factor levels to numeric codes. If observed returns are `1, 3, 3`, the two third returns are reported as second returns. Zero/negative categories can also shift labels. | Review label correction separately from the missing-category policy. Retain the legacy test and add corrected expected counts upon approval |
 | Low | echo output p_intermidiate is misspelled | Preserve name for compatibility; discuss alias/deprecation separately |
 | High | texture swallows glcm errors and may return empty lists | Define error/NA schema; preserve arbitrary R algorithm fallback |
 | Medium | Input validation accepts some length-zero, non-finite, non-positive or non-integer values | Test invalid inputs; tighten with documented compatibility policy |
 | Medium | data.table and rlas are referenced directly but absent from DESCRIPTION | Declare while needed or remove actual usages; audit all direct/optional imports |
+| Medium | `metrics_dispersion()` and `metrics_rumple()` use unqualified lidR functions. Rumple also needs lidR's optional geometry dependency for triangulation. | Declare geometry for verification. Review namespace cleanup separately so callers can use fully qualified entry points |
+| Medium | The pinned namespace exports `metrics_interval()` and `.metrics_interval`, but the source declared only the shortcut export. Regenerating the namespace would drop the function export. | Restore the missing roxygen tag in Phase 1 to preserve the public API |
+| Medium | Interval bins omit non-finite values inside `hist()`, while percentages divide by the full vector length. Histogram fuzz can move near-boundary values into a neighbouring bin. | Preserve the observed totals and bin behaviour until the denominator and missing-data policy is approved |
+| Medium | Voxel rounding delegates to lidR's `roundc()`, which rounds a positive half-step up. Floating-point grid values from `seq()` and occupied coordinates can differ at non-binary voxel sizes and large projected offsets. | Reuse lidR rounding and retain the union of occupied and regular grid coordinates. Verify both cases in parity tests |
 | High | No automated tests; benchmark input files not tracked | Phase 0 establishes both |
 | Low | metrics_echo2 example uses obsolete MaxReturnNumber argument | Fix docs alongside relevant tests |
+| Low | Sets omit the argument entry for `KeepReturns`, and the basic example calls `sf` directly | Declare the example dependency in Phase 0. Regenerate documentation in a separate change |
 
 Keep all scientific corrections separate from optimization commits where practicable. Existing outputs can be flawed; baseline equivalence is not scientific validation. For any approved fix, record old/new formula, source or rationale, affected metrics and defaults, compatibility implications, tests and NEWS.md entry. Never silently correct established values that users may have used in fitted inventory models.
 
@@ -65,7 +72,9 @@ Public R wrappers and formula shortcuts -> Rcpp bindings -> portable C++ kernels
 
 A computation context lazily builds only requested intermediate values: filtered indices/heights, stable moments, sorted heights/paired indices, parameter-specific bins, return counts, sparse occupancy and canopy surface. Keep metric-specific filters (notably rounded voxel heights and legacy rumple), original XYZ, and tie ordering where needed. Preserve input vectors and use double precision. Avoid R API calls on worker threads, unsafe static state and nested parallelism.
 
-For a sparse voxel representation, store occupied integer XYZ keys and track inclusive bounds. Derive total grid size from axis counts (guard overflow); derive below-canopy and above-canopy empty counts from column tops and occupied counts, respecting the existing exclusion of entirely empty columns from Lefsky/FRcanopy. Derive the occupancy-by-height histogram without constructing empty voxels, preserving R rounding, hist break rules and edge behaviour. E.g., a 20 x 20 x 40 m nominal grid has 16,000 cells at 1 m and 1,024,000 at 0.25 m, depending on alignment/extent. Benchmark sparse and compact dense representations if appropriate; choose exact and efficient implementations.
+For HOME, descending accumulation must preserve the input order within tied heights. Reversing an ascending index would reverse ties. For LAD and rumple, profile the lidR primitives independently before deciding which parts warrant native replacement. Set 1's `dz` is documented for dispersion; a separate LAD spacing parameter would require an API decision.
+
+The sparse voxel representation stores occupied rounded XYZ coordinates and tracks inclusive bounds. It derives the grid size from axis lengths with widened multiplication and counts the spaces above and below canopy using column tops. Lefsky and FRcanopy exclude entirely empty columns. The occupied heights supply the histogram without constructing empty voxels. A 20 x 20 x 40 m nominal grid has 16,000 cells at 1 m and 1,024,000 at 0.25 m, depending on alignment and extent.
 
 Potential dependency changes: add Rcpp (Imports/LinkingTo, generated registration), testthat/bench and development tooling as needed. Remove dplyr, tidyr, lazyeval, glue, data.table, rlas, Lmoments only as usages disappear. Keep lidR initially, ForestTools for texture fallback, and preserve exported %>% if compatibility requires magrittr. Verify R >= 3.5.1 compatibility or explicitly propose a change; do not silently raise it. Check direct imports and generated files with R CMD check.
 
@@ -122,19 +131,28 @@ Suggested scripts: benchmarks/benchmark_functions.R, benchmark_metric_sets.R, be
 ## 6. Phased implementation checklist
 
 ### Phase 0 — Establish baseline and safeguards (start here)
-- [ ] Inspect branch, toolchain, package dependencies and current warnings/check failures; do not upgrade environment without permission.
-- [ ] Add testthat framework and CI (Linux/Windows/macOS where feasible); record baseline package check and tests.
-- [ ] Freeze reference outputs/legacy code at pinned commit; add unit and lidR integration tests, edge-case characterization and known-issue ledger.
-- [ ] Add reproducible benchmark scripts, run baseline on local machine, record timings/metadata and correctness checks.
-- [ ] Present proposed scientific fixes and priorities for approval. Do not modify metric formulas yet.
+- [x] Inspect branch, toolchain, package dependencies and current warnings/check failures. R dependencies for verification live in an isolated library.
+- [x] Add testthat framework and a Linux/Windows/macOS CI matrix. Record the pinned check failure and the Phase 0 Windows check with 205 passing expectations. Hosted CI results are pending.
+- [x] Freeze the 20 pinned R source files and verify their Git blob hashes. Add unit and lidR integration tests, edge-case characterization and the issue ledger.
+- [x] Add reproducible vector, pixel and LAScatalog benchmarks. Record the Windows smoke and full runs, zero numerical differences across 38 full cases, and process peak memory.
+- [x] Present proposed scientific fixes and priorities for separate approval. Preserve the metric implementations.
 Acceptance: baseline reproducible, failures explained, references usable, benchmark workflow runs and results are recorded. Phase 0 is documentation/infrastructure first.
 
 ### Phase 1 — Proof of concept
-- [ ] Add Rcpp binding setup and independent C++ core; check native toolchain and packaging.
-- [ ] Port HOME (remove data-frame/two-sort overhead), basic (shared stable moments) and voxels (sparse occupancy including Lefsky and vertical structure); prioritize small independently reviewable changes. Echo2 is a useful additional quick-win port.
-- [ ] For each, add parity/edge-case tests before switching public wrapper; run benchmark with baseline.
-- [ ] Compare wall time and RAM and document measured speedup and discrepancies. Keep original reference path available for tests.
+- [x] Add generated Rcpp registration and an independent C++17 core. The package compiled, installed and loaded on Windows with R 4.6.1 and GCC 14.3.0.
+- [x] Port HOME, basic and voxels, including Lefsky counts and vertical structure. Preserve their R paths for legacy edge cases. Leave the optional echo2 port for Phase 3.
+- [x] Add targeted parity and edge-case cases for each public wrapper and compare the installed candidate with the pinned R source. All 38 benchmark cases passed.
+- [x] Compare elapsed time, R allocations and isolated peak working set. Record medians, variability and numerical differences in the [Phase 1 report](benchmarks/PHASE1.md). Retain the original fixtures.
 Acceptance: tests pass or documented approved changes explain differences; measured results support architecture. Review before proceeding.
+
+The final Windows source archive built and ran 274 passing expectations.
+`R CMD check --no-manual --no-examples` reported zero errors, the existing
+`KeepReturns` documentation warning and four notes.
+
+The sparse voxel implementation uses the rounded coordinate doubles as keys.
+Non-binary steps can give distinct rounded and `seq()` coordinates for the
+same nominal grid location. It counts their union and reuses R's one-dimensional
+axis and histogram calculations to retain existing grid and bin boundaries.
 
 ### Phase 2 — Core statistics
 - [ ] Implement reusable height filtering/sorting/moments, percentiles, L-moments, canopy density, dispersion and percabove; preserve exact definitions.
@@ -179,6 +197,9 @@ Acceptance: separate agreed scope, integration design and measured tests. At aud
 
 - Chosen direction: refactor lidRmetrics first with portable C++ and Rcpp; lasR integration later.
 - Preserve current scientific outputs as default until explicitly approved changes.
-- No new performance measurements yet. Historical numbers approximate; targets provisional.
-- Open decisions: scientific definition of vzrumple; zmin propagation and rounded filtering; dz in LAD; empty/invalid inputs and missing return categories; supported native KDE/texture options; minimum R/C++ toolchain compatibility.
-- Next: Phase 0. Establish tests, baseline benchmark and issue ledger in Positron; update journal and plan with evidence before porting metrics.
+- Phase 0 measured 46.4 ms and 17.3 MB of R allocation for the 1 m voxel case, versus 820 ms and 679 MB at 0.25 m on the same inputs. The Windows baseline and method are in [benchmarks/BASELINE.md](benchmarks/BASELINE.md).
+- The pinned source lives under `tests/testthat/fixtures/legacy/`. It runs independently of the working package and shares the installed dependency versions, so dependency upgrades need separate comparison. The reference formulas explicitly bind to the fixture because lidR 4.3.3 deparses formulas before evaluation.
+- Windows toolchain verified with R 4.6.1, Rtools45 (GCC 14.3.0), and Rcpp 1.1.2. A temporary Rcpp package built in C++17 mode with `R CMD INSTALL`, loaded successfully, and returned the expected value.
+- Prioritize review of echo2 return labels, set 3 rumple filtering, and stable outputs for empty voxel/HOME/texture cases. Verify `vzrumple` against the scientific definition before proposing replacement mathematics. Review interval denominators, rounded voxel cutoffs, and missing/invalid inputs as separate compatibility decisions.
+- Phase 1 preserves the pinned exports and uses the existing R paths for legacy edge cases. On the measured Windows workloads, the 1 m voxel vector call was 136× faster and Megaplot pixel set 3 was 5.08× faster. The isolated 0.25 m voxel case reduced peak working set from 614 MiB to 440 MiB.
+- Review Phase 1 results before starting Phase 2 shared height statistics. Hosted CI and minimum-R verification remain pending.

@@ -22,10 +22,17 @@
 #' m2 <- grid_metrics(las, ~metrics_HOME(z = Z, i = Intensity), res = 20)
 
 metrics_HOME <- function(z, i, zmin=NA) {
-  
-  #check user inputs
   if(!is.na(zmin))  assert_is_a_number(zmin)
-  
+
+  if (is.vector(z, "numeric") && is.vector(i, "numeric") &&
+      length(z) == length(i) && is.vector(zmin) && (is.na(zmin) || is.finite(zmin))) {
+    out <- home_cpp(z, i, if (is.na(zmin)) NA_real_ else zmin)
+    if (!is.null(out)) return(out)
+  }
+  metrics_HOME_legacy(z, i, zmin)
+}
+
+metrics_HOME_legacy <- function(z, i, zmin) {
   D <- data.frame(z, i)
   
   if (!is.na(zmin)) {
@@ -39,26 +46,10 @@ metrics_HOME <- function(z, i, zmin=NA) {
     dplyr::mutate(delta_int_csum = abs(int_csum1 - int_csum2))
   
   return(list(HOME = D[which.min(D$delta_int_csum),"z"]))
-  
+
 }
 
 
 #' @rdname metrics_HOME
 #' @export
 .metrics_HOME = ~metrics_HOME(Z, Intensity)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  

@@ -38,10 +38,16 @@
 
 
 metrics_basic <- function(z, zmin=NA) {
-  
-  #check user inputs
   if(!is.na(zmin))  assert_is_a_number(zmin)
-  
+
+  if (is.vector(z, "numeric") && is.vector(zmin) && (is.na(zmin) || is.finite(zmin))) {
+    out <- basic_cpp(z, if (is.na(zmin)) NA_real_ else zmin)
+    if (!is.null(out)) return(out)
+  }
+  metrics_basic_legacy(z, zmin)
+}
+
+metrics_basic_legacy <- function(z, zmin) {
   if (!is.na(zmin)) z <- z[z>zmin]
   
   # prepare output 

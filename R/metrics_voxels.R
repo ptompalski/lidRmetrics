@@ -38,11 +38,29 @@
 
 
 metrics_voxels <- function(x, y, z, vox_size=1, zmin = NA) {
-  
-  #check user inputs
   assert_is_a_number(vox_size)
   if(!is.na(zmin))  assert_is_a_number(zmin)
-  
+
+  if (is.vector(x, "numeric") && is.vector(y, "numeric") && is.vector(z, "numeric") &&
+      length(x) == length(z) && length(y) == length(z) &&
+      is.vector(vox_size) && length(vox_size) == 1L && is.finite(vox_size) && vox_size > 0 &&
+      is.vector(zmin) && (is.na(zmin) || is.finite(zmin)) &&
+      data.table::getNumericRounding() == 0L) {
+    out <- voxels_cpp(lidR:::round_any(x, vox_size),
+                      lidR:::round_any(y, vox_size),
+                      lidR:::round_any(z, vox_size),
+                      vox_size, if (is.na(zmin)) NA_real_ else zmin,
+                      voxel_axis, voxel_histogram)
+    if (!identical(out, FALSE)) return(out)
+  }
+  metrics_voxels_legacy(x, y, z, vox_size, zmin)
+}
+
+voxel_axis <- function(from, to, vox_size) seq(from, to, by = vox_size)
+
+voxel_histogram <- function(z, breaks) graphics::hist(z, breaks, plot = FALSE)$counts
+
+metrics_voxels_legacy <- function(x, y, z, vox_size, zmin) {
   
   vn <- NA_integer_
   vFRall <- vFRcanopy <- NA_real_

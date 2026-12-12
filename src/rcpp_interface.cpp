@@ -1,0 +1,133 @@
+#include <Rcpp.h>
+#include <functional>
+#include "heights.h"
+#include "voxels.h"
+
+namespace {
+
+double cutoff(double zmin) {
+    return std::isnan(zmin) ? -std::numeric_limits<double>::infinity() : zmin;
+}
+
+template <typename Height>
+std::optional<std::size_t> home_index(const Height* z, SEXP intensity, double zmin) {
+    const auto size = static_cast<std::size_t>(XLENGTH(intensity));
+    if (TYPEOF(intensity) == INTSXP) {
+        return lidrmetrics::home(z, INTEGER(intensity), size, cutoff(zmin));
+    }
+    return lidrmetrics::home(z, REAL(intensity), size, cutoff(zmin));
+}
+
+bool strictly_increasing(const Rcpp::NumericVector& axis) {
+    return std::adjacent_find(axis.begin(), axis.end(), std::greater_equal<double>()) == axis.end();
+}
+
+} // namespace
+
+// [[Rcpp::export(rng = false)]]
+SEXP basic_cpp(SEXP z, double zmin) {
+    const auto size = static_cast<std::size_t>(XLENGTH(z));
+    const bool integer = TYPEOF(z) == INTSXP;
+    const auto out = integer ? lidrmetrics::basic(INTEGER(z), size, cutoff(zmin))
+                             : lidrmetrics::basic(REAL(z), size, cutoff(zmin));
+    if (!out) return R_NilValue;
+
+    const bool count_fits = out->count <= static_cast<std::size_t>(INT_MAX);
+    const Rcpp::RObject count = count_fits
+        ? Rcpp::wrap(out->count ? static_cast<int>(out->count) : NA_INTEGER)
+        : Rcpp::wrap(static_cast<double>(out->count));
+    const auto endpoint = [&](double value) -> Rcpp::RObject {
+        if (out->count == 0) return Rcpp::wrap(NA_REAL);
+        if (integer) return Rcpp::wrap(static_cast<int>(value));
+        return Rcpp::wrap(value);
+    };
+    const double variance = out->count > 1 ? out->variance : NA_REAL;
+    const double sd = out->count > 1 ? std::sqrt(variance) : NA_REAL;
+    return Rcpp::List::create(
+        Rcpp::_["n"] = count,
+        Rcpp::_["zmax"] = endpoint(out->maximum),
+        Rcpp::_["zmin"] = endpoint(out->minimum),
+        Rcpp::_["zmean"] = out->count ? out->mean : NA_REAL,
+        Rcpp::_["zvar"] = variance,
+        Rcpp::_["zsd"] = sd,
+        Rcpp::_["zcv"] = out->count > 1 ? sd / out->mean * 100 : NA_REAL,
+        Rcpp::_["zskew"] = out->count ? out->skewness : NA_REAL,
+        Rcpp::_["zkurt"] = out->count ? out->kurtosis : NA_REAL);
+}
+
+// [[Rcpp::export(rng = false)]]
+SEXP home_cpp(SEXP z, SEXP intensity, double zmin) {
+    const auto index = TYPEOF(z) == INTSXP
+        ? home_index(INTEGER(z), intensity, zmin)
+        : home_index(REAL(z), intensity, zmin);
+    if (!index) return R_NilValue;
+    // Subsetting a data-frame column returns an unnamed height of its original type.
+    if (*index == static_cast<std::size_t>(XLENGTH(z))) {
+        return Rcpp::List::create(Rcpp::_["HOME"] = Rcpp::RObject(Rf_allocVector(TYPEOF(z), 0)));
+    }
+    const Rcpp::RObject height = TYPEOF(z) == INTSXP ? Rcpp::wrap(INTEGER(z)[*index])
+                                                    : Rcpp::wrap(REAL(z)[*index]);
+    return Rcpp::List::create(Rcpp::_["HOME"] = height);
+}
+
+// [[Rcpp::export(rng = false)]]
+SEXP voxels_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector z,
+                double vox_size, double zmin, Rcpp::Function axis, Rcpp::Function histogram) {
+    const auto occupied = lidrmetrics::occupied_voxels(x.begin(), y.begin(), z.begin(),
+                                                       z.size(), cutoff(zmin));
+    if (!occupied) return Rcpp::wrap(false);
+    if (occupied->empty()) return R_NilValue;
+
+    const auto grid_axis = [&](auto member) -> Rcpp::NumericVector {
+        const auto bounds = std::minmax_element(occupied->begin(), occupied->end(),
+            [&](const auto& a, const auto& b) { return a.*member < b.*member; });
+        return axis((*bounds.first).*member, (*bounds.second).*member, vox_size);
+    };
+    const auto grid_x = grid_axis(&lidrmetrics::Voxel::x);
+    const auto grid_y = grid_axis(&lidrmetrics::Voxel::y);
+    const auto grid_z = grid_axis(&lidrmetrics::Voxel::z);
+    if (!strictly_increasing(grid_x) || !strictly_increasing(grid_y) ||
+        !strictly_increasing(grid_z)) {
+        return Rcpp::wrap(false);
+    }
+    const auto counts = lidrmetrics::count_voxels(*occupied, grid_x.begin(), grid_x.size(),
+        grid_y.begin(), grid_y.size(), grid_z.begin(), grid_z.size());
+    const auto n = occupied->size();
+
+    double rumple = NA_REAL;
+    double sd = NA_REAL;
+    double cv = NA_REAL;
+    if (n > 2 && grid_z.size() > 1) {
+        Rcpp::NumericVector heights(n);
+        std::transform(occupied->begin(), occupied->end(), heights.begin(),
+                       [](const auto& voxel) { return voxel.z; });
+        const Rcpp::IntegerVector bins = histogram(heights, grid_z);
+        const auto profile = lidrmetrics::vertical_structure(bins.begin(), grid_z.begin(),
+                                                            bins.size(), vox_size);
+        rumple = profile.rumple;
+        if (!std::isnan(profile.sd)) {
+            sd = profile.sd;
+            cv = profile.cv;
+        }
+    }
+    const auto percentage = [](long double count, long double total) {
+        return static_cast<double>(count) / static_cast<double>(total) * 100;
+    };
+    const auto class_percentage = [&](long double count) {
+        return count > 0 && counts.total > 2
+            ? percentage(count, counts.under_canopy + counts.open_gap) : NA_REAL;
+    };
+    const Rcpp::RObject count = n <= static_cast<std::size_t>(INT_MAX)
+        ? Rcpp::wrap(static_cast<int>(n)) : Rcpp::wrap(static_cast<double>(n));
+    return Rcpp::List::create(
+        Rcpp::_["vn"] = count,
+        Rcpp::_["vFRall"] = percentage(n, counts.total),
+        Rcpp::_["vFRcanopy"] = percentage(n, counts.under_canopy),
+        Rcpp::_["vzrumple"] = rumple,
+        Rcpp::_["vzsd"] = sd,
+        Rcpp::_["vzcv"] = cv,
+        Rcpp::_["OpenGapSpace"] = class_percentage(counts.open_gap),
+        Rcpp::_["ClosedGapSpace"] = class_percentage(counts.closed_gap),
+        Rcpp::_["Euphotic"] = class_percentage(counts.euphotic),
+        Rcpp::_["Oligophotic"] = class_percentage(counts.oligophotic));
+}

@@ -4,3 +4,7 @@
 ^docs$
 ^pkgdown$
 ^\.github$
+^AGENTS\.md$
+^PLAN\.md$
+^WORK_JOURNAL\.md$
+^benchmarks$

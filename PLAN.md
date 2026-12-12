@@ -247,6 +247,17 @@ Windows `R CMD check --no-manual` ran 2,092 passing expectations and
 reported zero errors and warnings and four existing notes.
 [Full profile and paired benchmark results](benchmarks/PHASE5A.md)
 
+##### Rumple triangle-area prototype
+
+- [x] Benchmark direct C++ accumulation of 3D and projected areas using the
+  same Qhull triangles. Check numerical parity against the Phase 5A scorer
+  on fixed meshes, synthetic vectors and Megaplot before considering adoption.
+
+The prototype lives in `benchmarks/` and matched the Phase 5A scores.
+Megaplot medians fell from 350 to 270 ms at 1 m and 499 to 336 ms at
+0.25 m, using the same Qhull triangulation in both paths. Review
+integration as a separate step. [Prototype results](benchmarks/RUMPLE-AREA.md)
+
 #### Phase 5B — Integrate the remaining set 3 components
 
 - [ ] Profile KDE and optimize its overhead where measured. Preserve `stats::density()` behavior and options, including fallback where needed.

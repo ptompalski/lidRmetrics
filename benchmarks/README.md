@@ -49,6 +49,11 @@ native selection, coordinate copying, XY triangulation, area calculation,
 and the public scorer. The profile verifies the selected XYZ coordinates
 and score and writes 15-trial summaries beneath `benchmarks/results/`.
 
+Run `Rscript --vanilla benchmarks/rumple-area.R` with Phase 5A installed
+and a C++17 toolchain to reproduce the benchmark-only area accumulator.
+It compares the area stage, vector calls and Megaplot rasters using the
+same triangulation. [Rumple area prototype](RUMPLE-AREA.md)
+
 Synthetic inputs have fixed seeds, a ground layer and three vegetation
 layers. Smoke uses 5 points/m² and full varies one parameter at a time.
 Run names appear in the console and in `summary.csv`. The optional case

@@ -6,14 +6,14 @@
 #' 
 #' 
 #' @param ReturnNumber return number
-#' @param KeepReturns Numeric positions to include, default \code{1:4}.
-#'   Use \code{NULL} to report all observed categories.
+#' @param KeepReturns Numeric return numbers to include, default \code{1:4}.
+#'   Use \code{NULL} to report the categories in the input.
 #' @inheritParams metrics_basic
 #'
-#' @details The historical output uses positions in the sorted observed
-#' categories. For example, if only returns 1 and 3 occur, their counts
-#' appear as \code{n_return_1} and \code{n_return_2}. Requested positions
-#' beyond the observed categories are reported as \code{NA}.
+#' @details Output names use the actual return number. For example, when
+#' only returns 1 and 3 occur, \code{n_return_3} contains the third-return
+#' count and the default \code{n_return_2} is \code{NA}. Requested return
+#' numbers absent from the input are reported as \code{NA}.
 #' 
 #' @return A list. Number of points by each return number.
 #' 
@@ -30,7 +30,7 @@
 #' #include only returns 1 and 3
 #' m2 <- pixel_metrics(las, ~metrics_echo2(ReturnNumber=ReturnNumber, KeepReturns=c(1,3)), res = 20)
 #' 
-#' #request five categories, including NA for absent positions
+#' #request returns 1 through 5, including NA for absent returns
 #' m3 <- pixel_metrics(las, ~metrics_echo2(ReturnNumber=ReturnNumber, KeepReturns=1:5, z=Z, zmin=2), res = 20)
 
 
@@ -54,39 +54,32 @@ metrics_echo2 <- function(ReturnNumber, KeepReturns=c(1,2,3,4), z=NULL, zmin=NA)
     ReturnNumber <- ReturnNumber[zfilter]
   }
   
-  if (is.vector(ReturnNumber, "numeric") && length(ReturnNumber) <= .Machine$integer.max &&
-      (is.null(KeepReturns) || (is.vector(KeepReturns, "numeric") && length(KeepReturns)))) {
-    # Table factor positions are the historical output labels.
+  numeric_returns <- is.vector(ReturnNumber, "numeric")
+  counts <- NULL
+  if (numeric_returns && length(ReturnNumber) <= .Machine$integer.max) {
     counts <- return_counts_cpp(ReturnNumber)
-    if (!is.null(counts) && (length(counts) || !is.null(KeepReturns))) {
-      positions <- if (is.null(KeepReturns)) seq_along(counts) else sort(KeepReturns)
-      out <- as.list(counts[match(positions, seq_along(counts))])
-      names(out) <- paste0("n_return_", positions)
-      return(out)
-    }
   }
 
-  #main part of the function - calculate point counts by ReturnNumber
-  PointCounts <- as.data.frame(table(ReturnNumber))
-  PointCounts$ReturnNumber <- as.numeric(PointCounts$ReturnNumber)
-  
-  #if MaxReturnnumber is provided, then limit/extend the output to match it
-  if(!is.null(KeepReturns)) {
-    # if KeepReturns is not null
-    PointCounts_max <- data.frame(ReturnNumber=KeepReturns)
-    
-    #merge
-    PointCounts <- merge(PointCounts, PointCounts_max, by="ReturnNumber", all.y = T)
+  if (!is.null(counts)) {
+    observed <- which(counts > 0L)
+    labels <- observed - 1L
+    counts <- counts[observed]
+  } else if (numeric_returns) {
+    labels <- sort(unique(ReturnNumber), na.last = NA)
+    counts <- tabulate(match(ReturnNumber, labels), nbins = length(labels))
+  } else {
+    counts <- table(ReturnNumber)
+    labels <- names(counts)
+    counts <- as.vector(counts)
   }
-  
-  PointCounts$ReturnNumber <- paste0("n_return_",PointCounts$ReturnNumber)
-  
-  #format output
-  PointCounts.list <- as.list(PointCounts$Freq)
-  names(PointCounts.list) <- PointCounts$ReturnNumber
-  
-  return(PointCounts.list)
-  
+
+  if (!is.null(KeepReturns)) {
+    KeepReturns <- sort(KeepReturns)
+    counts <- counts[match(KeepReturns, labels)]
+    labels <- KeepReturns
+  }
+  if (!length(labels)) stop("No return numbers to report.", call. = FALSE)
+  stats::setNames(as.list(counts), paste0("n_return_", labels))
 }
 
 

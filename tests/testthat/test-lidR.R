@@ -24,7 +24,7 @@ test_that("pixel metrics preserve bands, geometry, missing cells and formula sho
   points <- metric_points()
   keep <- !(points$x > 4 & points$y > 4)
   las <- suppressMessages(metric_las(lapply(points, function(values) values[keep])))
-  legacy <- legacy_metrics(test_path("fixtures", "legacy", "R"))
+  legacy <- legacy_metrics(test_path("fixtures", "legacy", "R"), correct_echo2 = TRUE)
   old_options <- options(lidRmetrics.legacy = legacy)
   on.exit(options(old_options), add = TRUE)
   raster <- lidR::pixel_metrics(las, .metrics_basic, res = 4, pkg = "terra")

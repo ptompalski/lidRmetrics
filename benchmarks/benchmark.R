@@ -85,7 +85,10 @@ main <- function(args) {
   data.table::setDTthreads(1L)
   options(lidR.raster.default = "terra")
 
-  reference <- legacy_metrics("tests/testthat/fixtures/legacy/R")
+  echo2_labels <- match.arg(Sys.getenv("LIDRMETRICS_BENCH_ECHO2", unset = "return-number"),
+                            c("return-number", "legacy"))
+  reference <- legacy_metrics("tests/testthat/fixtures/legacy/R",
+                              correct_echo2 = echo2_labels == "return-number")
   options(lidRmetrics.legacy = reference)
   candidate <- asNamespace("lidRmetrics")
   root <- "benchmarks/results"
@@ -115,6 +118,7 @@ main <- function(args) {
   writeLines(c(
     paste("UTC:", format(Sys.time(), tz = "UTC", usetz = TRUE)),
     paste("Pinned reference commit:", legacy_commit),
+    paste("Reference echo2 labels:", echo2_labels),
     paste("Candidate source revision (supplied by caller):", revision),
     paste("Installed candidate version:", utils::packageVersion("lidRmetrics")),
     paste("Machine:", paste(Sys.info()[c("sysname", "release", "version", "machine")], collapse = " ")),

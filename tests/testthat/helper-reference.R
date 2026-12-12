@@ -1,6 +1,17 @@
 legacy_commit <- "aa9f66f957f99b4e938ff874e52936d79e6f3452"
 
-legacy_metrics <- function(path) {
+# Independent expected counts for numeric LAS returns in tests and benchmarks.
+reference_echo2 <- function(ReturnNumber, KeepReturns = c(1, 2, 3, 4), z = NULL, zmin = NA) {
+  if (!is.na(zmin)) ReturnNumber <- ReturnNumber[z > zmin]
+  labels <- if (is.null(KeepReturns)) sort(unique(ReturnNumber)) else sort(KeepReturns)
+  counts <- lapply(labels, function(label) {
+    n <- sum(ReturnNumber == label, na.rm = TRUE)
+    if (n) n else NA_integer_
+  })
+  stats::setNames(counts, paste0("n_return_", labels))
+}
+
+legacy_metrics <- function(path, correct_echo2 = FALSE) {
   bindings <- new.env(parent = baseenv())
   bindings$hist <- graphics::hist
   bindings$IQR <- stats::IQR
@@ -25,6 +36,7 @@ legacy_metrics <- function(path) {
   sources <- list.files(path, pattern = "\\.R$", full.names = TRUE)
   if (!length(sources)) stop("No legacy sources found at ", path)
   for (source in sources) sys.source(source, envir = legacy)
+  if (correct_echo2) legacy$metrics_echo2 <- reference_echo2
   lockEnvironment(bindings, bindings = TRUE)
   lockEnvironment(legacy, bindings = TRUE)
   legacy

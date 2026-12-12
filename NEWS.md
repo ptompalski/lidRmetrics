@@ -1,3 +1,11 @@
+# lidRmetrics (development)
+
+- Fixed `metrics_echo2()` and its outputs in `metrics_set2()` and
+  `metrics_set3()` to label counts by actual return number. If only first
+  and third returns occur, the third-return count now appears under
+  `n_return_3`, and `n_return_2` remains `NA`. This affects previously
+  calculated metrics for point clouds or cells with gaps in their returns.
+
 # lidRmetrics 0.1.4
 
 - fixed a bug in `metrics_lefsky()` that caused empty voxels to be classified as "Oligophotic" (#25)

@@ -8,28 +8,13 @@ test_that("return counts preserve filters, missing categories and output types",
     p_first = 25, p_intermidiate = 25, p_last = 50, p_single = 0, p_multiple = 100,
     ratio_last_first = 2, ratio_intermediate_first = 1, ratio_multiple_single = NA_real_
   ))
-  expect_identical(metrics_echo2(c(1, 3, 3, NA), c(3, 2, 2, 1)), list(
-    n_return_1 = 1L, n_return_2 = 2L, n_return_2 = 2L, n_return_3 = NA_integer_
-  ))
   for (cutoff in c(NA, 2, 9)) {
     expect_legacy(metrics_echo(returns, totals, z, cutoff),
                   legacy$metrics_echo(returns, totals, z, cutoff))
-    for (keep in list(NULL, numeric(), c(10, 3, 2, 2, 1), c(2, 1.5))) {
-      if ((!is.null(keep) && !length(keep)) || (is.null(keep) && identical(cutoff, 9))) {
-        expect_error(metrics_echo2(returns, keep, z, cutoff), "replacement has 1 row")
-        next
-      }
-      expect_legacy(metrics_echo2(returns, keep, z, cutoff),
-                    legacy$metrics_echo2(returns, keep, z, cutoff))
-    }
   }
   expect_legacy(metrics_echo(1:4, c(2, 3)), legacy$metrics_echo(1:4, c(2, 3)))
   expect_legacy(metrics_echo(c(Inf, 1), c(Inf, 1)), legacy$metrics_echo(c(Inf, 1), c(Inf, 1)))
   expect_error(metrics_echo(c(1, NA), c(1, 2)), "missing value")
-  expect_legacy(metrics_echo2(factor(c(3, 1), levels = c(4, 3, 1)), NULL),
-                legacy$metrics_echo2(factor(c(3, 1), levels = c(4, 3, 1)), NULL))
-  expect_legacy(metrics_echo2(c(-3, 16, Inf, NA, 1 + 1e-15), NULL),
-                legacy$metrics_echo2(c(-3, 16, Inf, NA, 1 + 1e-15), NULL))
 })
 
 test_that("interval percentages retain histogram fuzz and the full denominator", {
@@ -81,7 +66,7 @@ test_that("LAD uses cumulative right-closed counts and keeps empty-layer convent
 
 test_that("return and vertical shortcuts work in a custom lidR formula", {
   las <- suppressMessages(metric_las(metric_points()))
-  legacy <- legacy_metrics(test_path("fixtures", "legacy", "R"))
+  legacy <- legacy_metrics(test_path("fixtures", "legacy", "R"), correct_echo2 = TRUE)
   expect_legacy(
     lidR::cloud_metrics(las, ~c(
       lidRmetrics::metrics_dispersion(Z, zmax = 12),

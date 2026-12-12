@@ -290,10 +290,7 @@ SEXP return_counts_cpp(SEXP returns) {
         return lidrmetrics::count_return_numbers(values, XLENGTH(returns));
     });
     if (!counts) return R_NilValue;
-    Rcpp::IntegerVector out(std::count_if(counts->begin(), counts->end(),
-                                         [](int count) { return count > 0; }));
-    std::copy_if(counts->begin(), counts->end(), out.begin(), [](int count) { return count > 0; });
-    return out;
+    return Rcpp::IntegerVector(counts->begin(), counts->end());
 }
 
 // [[Rcpp::export(rng = false)]]

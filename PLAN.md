@@ -51,7 +51,7 @@ Metric sets repeat validation, height filtering, basic statistics, sorting and l
 | Medium | Lefsky euphotic classification uses `Z >= 0.65 * Zmax` on occupied columns. The code comment describes the upper 65% of the canopy. | Confirm the intended cutoff and orientation against the reference before updating the formula or its explanation |
 | Medium | HOME empty input, zero intensity and tied heights | Characterize legacy selection and define approved edge-case policy |
 | Medium | echo2 missing return categories are NA; KeepReturns and output order need tests | Decide whether zero counts are preferable; preserve historical output until approved |
-| High | `metrics_echo2()` converts table factor levels to numeric codes. If observed returns are `1, 3, 3`, the two third returns are reported as second returns. Zero/negative categories can also shift labels. | Review label correction separately from the missing-category policy. Retain the legacy test and add corrected expected counts upon approval |
+| High | The legacy `metrics_echo2()` converted table factor levels to numeric codes. For `1, 3, 3`, it reported two third returns as second returns. Zero and negative categories could also shift labels. | Approved and corrected after Phase 3. Use actual return numbers and retain `NA` for absent requested returns. The pinned fixture retains the original behavior |
 | Low | echo output p_intermidiate is misspelled | Preserve name for compatibility; discuss alias/deprecation separately |
 | High | texture swallows glcm errors and may return empty lists | Define error/NA schema; preserve arbitrary R algorithm fallback |
 | Medium | Input validation accepts some length-zero, non-finite, non-positive or non-integer values | Test invalid inputs; tighten with documented compatibility policy |
@@ -223,7 +223,7 @@ Acceptance: separate agreed scope, integration design and measured tests. At aud
 - Phase 0 measured 46.4 ms and 17.3 MB of R allocation for the 1 m voxel case, versus 820 ms and 679 MB at 0.25 m on the same inputs. The Windows baseline and method are in [benchmarks/BASELINE.md](benchmarks/BASELINE.md).
 - The pinned source lives under `tests/testthat/fixtures/legacy/`. It runs independently of the working package and shares the installed dependency versions, so dependency upgrades need separate comparison. The reference formulas explicitly bind to the fixture because lidR 4.3.3 deparses formulas before evaluation.
 - Windows toolchain verified with R 4.6.1, Rtools45 (GCC 14.3.0), and Rcpp 1.1.2. A temporary Rcpp package built in C++17 mode with `R CMD INSTALL`, loaded successfully, and returned the expected value.
-- Prioritize review of echo2 return labels, set 3 rumple filtering, and stable outputs for empty voxel/HOME/texture cases. Verify `vzrumple` against the scientific definition before proposing replacement mathematics. Review interval denominators, rounded voxel cutoffs, and missing/invalid inputs as separate compatibility decisions.
+- Prioritize review of set 3 rumple filtering and stable outputs for empty voxel/HOME/texture cases. Verify `vzrumple` against the scientific definition before proposing replacement mathematics. Review interval denominators, rounded voxel cutoffs, and missing/invalid inputs as separate compatibility decisions.
 - Phase 1 preserves the pinned exports and uses the existing R paths for legacy edge cases. On the measured Windows workloads, the 1 m voxel vector call was 136× faster and Megaplot pixel set 3 was 5.08× faster. The isolated 0.25 m voxel case reduced peak working set from 614 MiB to 440 MiB.
 - Phase 2 passed the 43-workload comparison against the pinned R source.
   Compared with Phase 1, set 1 was 2.76× faster for 40,000 vector heights
@@ -234,5 +234,9 @@ Acceptance: separate agreed scope, integration design and measured tests. At aud
   Against Phase 2, set 2 was 1.98× faster at 40,000 points and 2.18× faster
   on Megaplot at 20 m. The VCI and catalog timing differences were
   inconclusive. Hosted CI and minimum-R verification remain pending.
+- After the Phase 3 commit `9f2437d`, approved the echo2 label correction
+  for the standalone metric and sets 2 and 3. Counts now follow the actual
+  return numbers. Requested absent returns continue to report `NA`.
+  The benchmark reference checks these counts independently by default.
 - Next implementation phase: integrate sets 1 and 2 while keeping their
   metric-specific height filters, bin rules and output order.

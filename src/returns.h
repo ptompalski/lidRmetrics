@@ -33,8 +33,8 @@ std::optional<EchoCounts> count_echoes(const Return* returns, const Total* total
     return counts;
 }
 
-// LAS return numbers fit in four bits. Include zero to preserve the legacy
-// table when the input contains an encoded but invalid return.
+// LAS return numbers fit in four bits. Index by the actual encoded number,
+// including zero so that invalid returns cannot shift other categories.
 using ReturnCounts = std::array<int, 16>;
 
 template <typename T>

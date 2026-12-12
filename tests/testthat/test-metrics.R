@@ -57,14 +57,8 @@ test_that("return metrics keep their denominators and missing-category conventio
   expect_warning(metrics_echo(one, total, zmin = 2), "threshold not applied")
   expect_identical(metrics_echo2(one[one > 0L], KeepReturns = c(4, 3, 1)),
                    list(n_return_1 = 2L, n_return_3 = 2L, n_return_4 = NA_integer_))
-  # Legacy echo2 uses factor level positions when the observed returns have gaps.
-  expect_identical(metrics_echo2(c(1L, 3L, 3L)),
-                   list(n_return_1 = 1L, n_return_2 = 2L, n_return_3 = NA_integer_,
-                        n_return_4 = NA_integer_))
-  expect_identical(metrics_echo2(c(0L, 2L, 2L), KeepReturns = NULL),
-                   list(n_return_1 = 1L, n_return_2 = 2L))
   expect_identical(metrics_echo2(one, z = c(0, 2, 3, 4, 0, 0), zmin = 2),
-                   list(n_return_1 = 1L, n_return_2 = 1L, n_return_3 = NA_integer_,
+                   list(n_return_1 = NA_integer_, n_return_2 = 1L, n_return_3 = 1L,
                         n_return_4 = NA_integer_))
 })
 

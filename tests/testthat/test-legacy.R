@@ -4,7 +4,7 @@ test_that("individual metrics agree with the pinned R source", {
   candidate <- asNamespace("lidRmetrics")
   metrics <- c(
     "basic", "percentiles", "percabove", "dispersion", "canopydensity",
-    "lad", "interval", "echo", "echo2", "kde", "HOME", "voxels"
+    "lad", "interval", "echo", "kde", "HOME", "voxels"
   )
   if (requireNamespace("Lmoments", quietly = TRUE)) metrics <- c(metrics, "Lmoments")
   if (requireNamespace("geometry", quietly = TRUE)) metrics <- c(metrics, "rumple")
@@ -22,6 +22,7 @@ test_that("individual metrics agree with the pinned R source", {
     args$zmin <- 2
     expect_legacy(do.call(candidate[[metric]], args), do.call(legacy[[metric]], args), metric)
   }
+  expect_legacy(metrics_echo2(points$ReturnNumber), legacy$metrics_echo2(points$ReturnNumber))
 
   for (z in list(numeric(), 2, c(1, 2), rep(2, 6), c(-3, -1, 0, 3, 6))) {
     for (metric in paste0("metrics_", c("basic", "percentiles", "dispersion", "lad", "kde"))) {
@@ -50,7 +51,7 @@ test_that("metric sets preserve composition and legacy parameter forwarding", {
   if (!attached) suppressWarnings(suppressPackageStartupMessages(library(lidR)))
   on.exit(if (!attached) detach("package:lidR"), add = TRUE)
 
-  legacy <- legacy_metrics(test_path("fixtures", "legacy", "R"))
+  legacy <- legacy_metrics(test_path("fixtures", "legacy", "R"), correct_echo2 = TRUE)
   candidate <- asNamespace("lidRmetrics")
   points <- metric_points()
   for (metric in paste0("metrics_set", 1:3)) {

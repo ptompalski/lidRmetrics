@@ -21,9 +21,13 @@ Set `LIDRMETRICS_BENCH_REVISION` to the installed source commit and
 extract `git archive aa9f66f957f99b4e938ff874e52936d79e6f3452`, install it
 into a separate library, and run the same benchmark driver with that
 library first. Compare baseline and candidate runs using the same R,
-dependency versions, hardware, mode, and case. The driver verifies the
-installed package against the verbatim pinned R reference before timing it.
-Time comparisons can then use the two runs' CSVs.
+dependency versions, hardware, mode, and case. Before timing each case, the
+driver verifies the installed package against the pinned R reference with
+an independent echo2 count by actual return number. To reproduce the
+historical Phase 0–3 reports, set `LIDRMETRICS_BENCH_ECHO2=legacy` for the
+builds measured in those reports. This selects the verbatim pinned
+reference, including its historical echo2 category labels. Both runs in a
+timing comparison should use the same reference setting.
 
 ## Workloads
 

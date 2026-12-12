@@ -30,41 +30,102 @@ struct Basic {
 };
 
 template <typename T>
-std::optional<Basic> basic(const T* z, std::size_t size, double cutoff) {
+class Heights {
+public:
+    Heights(const T* z, std::size_t size, double cutoff)
+        : z_(z), size_(size), cutoff_(cutoff) {
+        for (std::size_t j = 0; j < size_; ++j) {
+            if (!finite_input(z_[j])) {
+                valid_ = false;
+                return;
+            }
+            const double height = z_[j];
+            if (height <= cutoff_) continue;
+            ++count_;
+            minimum_ = std::min(minimum_, height);
+            maximum_ = std::max(maximum_, height);
+            sum_ += height;
+        }
+    }
+
+    bool valid() const { return valid_; }
+    std::size_t size() const { return count_; }
+    double minimum() const { return minimum_; }
+    double maximum() const { return maximum_; }
+
+    template <typename Function>
+    void for_each(Function visit) const {
+        for (std::size_t j = 0; j < size_; ++j) {
+            if (z_[j] > cutoff_) visit(z_[j]);
+        }
+    }
+
+    double mean() {
+        if (mean_) return *mean_;
+        if (!std::isfinite(static_cast<double>(sum_))) {
+            return std::numeric_limits<double>::quiet_NaN();
+        }
+        long double center = sum_ / count_;
+        if constexpr (!std::is_integral_v<T>) {
+            long double correction = 0;
+            for_each([&](T height) { correction += height - center; });
+            center += correction / count_;
+        }
+        mean_ = static_cast<double>(center);
+        return *mean_;
+    }
+
+    const std::vector<double>& sorted() {
+        if (!sorted_) {
+            sorted_.emplace();
+            sorted_->reserve(count_);
+            for_each([&](T height) { sorted_->push_back(height); });
+            std::sort(sorted_->begin(), sorted_->end());
+        }
+        return *sorted_;
+    }
+
+    std::size_t count_above(double level) const {
+        if (sorted_) {
+            return sorted_->end() - std::upper_bound(sorted_->begin(), sorted_->end(), level);
+        }
+        std::size_t count = 0;
+        for_each([&](T height) { count += height > level; });
+        return count;
+    }
+
+private:
+    const T* z_;
+    std::size_t size_;
+    double cutoff_;
+    bool valid_ = true;
+    std::size_t count_ = 0;
+    double minimum_ = std::numeric_limits<double>::infinity();
+    double maximum_ = -std::numeric_limits<double>::infinity();
+    long double sum_ = 0;
+    std::optional<double> mean_;
+    std::optional<std::vector<double>> sorted_;
+};
+
+template <typename T>
+std::optional<Basic> basic(Heights<T>& heights) {
     Basic out;
-    out.minimum = std::numeric_limits<double>::infinity();
-    out.maximum = -out.minimum;
-    long double sum = 0;
-    for (std::size_t j = 0; j < size; ++j) {
-        if (!finite_input(z[j])) return std::nullopt;
-        const double height = z[j];
-        if (height <= cutoff) continue;
-        ++out.count;
-        out.minimum = std::min(out.minimum, height);
-        out.maximum = std::max(out.maximum, height);
-        sum += height;
-    }
+    out.count = heights.size();
     if (out.count == 0) return out;
-    if (!std::isfinite(static_cast<double>(sum))) return std::nullopt;
-
-    const long double mean = sum / out.count;
-    long double correction = 0;
-    for (std::size_t j = 0; j < size; ++j) {
-        if (z[j] > cutoff) correction += z[j] - mean;
-    }
-    out.mean = static_cast<double>(mean + correction / out.count);
-
+    out.minimum = heights.minimum();
+    out.maximum = heights.maximum();
+    out.mean = heights.mean();
+    if (!std::isfinite(out.mean)) return std::nullopt;
     long double second = 0;
     long double third = 0;
     long double fourth = 0;
-    for (std::size_t j = 0; j < size; ++j) {
-        if (z[j] <= cutoff) continue;
-        const double delta = z[j] - out.mean;
+    heights.for_each([&](T height) {
+        const double delta = height - out.mean;
         const double square = delta * delta;
         second += square;
         third += square * delta;
         fourth += square * square;
-    }
+    });
     const double n = static_cast<double>(out.count);
     const double sum2 = static_cast<double>(second);
     const double sum3 = static_cast<double>(third);

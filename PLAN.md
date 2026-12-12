@@ -1,6 +1,6 @@
 # lidRmetrics — native C++ / Rcpp refactoring plan
 
-Status: Phase 1 complete on `dev` with local Windows verification. See the [Phase 1 benchmarks](benchmarks/PHASE1.md) and [Phase 0 baseline](benchmarks/BASELINE.md).
+Status: Phase 2 complete on `dev` with local Windows verification. See the [Phase 2 benchmarks](benchmarks/PHASE2.md), [Phase 1 benchmarks](benchmarks/PHASE1.md) and [Phase 0 baseline](benchmarks/BASELINE.md).
 Baseline: main at aa9f66f957f99b4e938ff874e52936d79e6f3452 (lidRmetrics 0.1.5).
 Development branch: dev. Candidate release: 0.2.0 (subject to compatibility decisions).
 Read AGENTS.md and WORK_JOURNAL.md before starting. Work phase by phase; keep main stable.
@@ -155,9 +155,22 @@ same nominal grid location. It counts their union and reuses R's one-dimensional
 axis and histogram calculations to retain existing grid and bin boundaries.
 
 ### Phase 2 — Core statistics
-- [ ] Implement reusable height filtering/sorting/moments, percentiles, L-moments, canopy density, dispersion and percabove; preserve exact definitions.
-- [ ] Test shared context against each standalone wrapper and benchmark.
+- [x] Implement reusable height filtering/sorting/moments, percentiles, L-moments, canopy density, dispersion and percabove; preserve exact definitions.
+- [x] Test shared context against each standalone wrapper and benchmark.
 Acceptance: individual output parity and performance/memory results; no repeated unnecessary sorting within shared context.
+
+Phase 2 uses the shared height context for the first six families in set 1.
+LAD, interval, entropy and VCI retain their existing definitions and
+implementations. Phase 4 still covers whole-set integration. The shared
+path sorts retained heights once. R generates canopy breaks and handles
+L-moment ratios sensitive to cancellation. The [Phase 2 benchmark
+report](benchmarks/PHASE2.md) covers all 43 workloads and the isolated
+peak working-set comparison.
+
+The Windows source build and vignette rebuild succeeded. The package check
+with `--no-manual --no-examples` ran 964 passing expectations and
+reported zero errors, the existing `KeepReturns` documentation warning
+and four notes.
 
 ### Phase 3 — Return and vertical profiles
 - [ ] Implement echo, echo2 (if not already done), interval, LAD, entropy and optional VCI, with metric-specific parameters and bin semantics.
@@ -202,4 +215,11 @@ Acceptance: separate agreed scope, integration design and measured tests. At aud
 - Windows toolchain verified with R 4.6.1, Rtools45 (GCC 14.3.0), and Rcpp 1.1.2. A temporary Rcpp package built in C++17 mode with `R CMD INSTALL`, loaded successfully, and returned the expected value.
 - Prioritize review of echo2 return labels, set 3 rumple filtering, and stable outputs for empty voxel/HOME/texture cases. Verify `vzrumple` against the scientific definition before proposing replacement mathematics. Review interval denominators, rounded voxel cutoffs, and missing/invalid inputs as separate compatibility decisions.
 - Phase 1 preserves the pinned exports and uses the existing R paths for legacy edge cases. On the measured Windows workloads, the 1 m voxel vector call was 136× faster and Megaplot pixel set 3 was 5.08× faster. The isolated 0.25 m voxel case reduced peak working set from 614 MiB to 440 MiB.
-- Review Phase 1 results before starting Phase 2 shared height statistics. Hosted CI and minimum-R verification remain pending.
+- Phase 2 passed the 43-workload comparison against the pinned R source.
+  Compared with Phase 1, set 1 was 2.76× faster for 40,000 vector heights
+  and 1.40× faster on Megaplot at 20 m. The 40,000-point call allocated
+  2.37 MB in R, down from 7.00 MB. Hosted CI and minimum-R verification
+  remain pending.
+- Before Phase 3, confirm which return and vertical-profile findings warrant
+  separate scientific fixes. Preserve documented legacy behavior in the
+  native ports pending those decisions.

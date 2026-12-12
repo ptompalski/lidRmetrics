@@ -12,13 +12,14 @@ Rscript --vanilla benchmarks/benchmark.R smoke
 Rscript --vanilla benchmarks/benchmark.R full
 Rscript --vanilla benchmarks/benchmark.R full vector-voxels-voxel-0.25
 Rscript --vanilla benchmarks/benchmark.R full vector-voxels-voxel-0.25 --peak-only
+Rscript --vanilla benchmarks/benchmark.R full vector-set1-density-100 --peak-only
 ```
 
 Set `LIDRMETRICS_BENCH_REVISION` to the installed source commit and
 `LIDRMETRICS_BENCH_CPU` to the CPU model. To measure the original package,
 extract `git archive aa9f66f957f99b4e938ff874e52936d79e6f3452`, install it
-into a separate library, and run this driver from the Phase 0 checkout with
-that library first. Compare baseline and candidate runs using the same R,
+into a separate library, and run the same benchmark driver with that
+library first. Compare baseline and candidate runs using the same R,
 dependency versions, hardware, mode, and case. The driver verifies the
 installed package against the verbatim pinned R reference before timing it.
 Time comparisons can then use the two runs' CSVs.
@@ -27,8 +28,8 @@ Time comparisons can then use the two runs' CSVs.
 
 | Level | Timed work |
 | --- | --- |
-| Vector | One installed `metrics_*()` call on prepared input vectors, including argument dispatch and result allocation. Smoke covers basic, HOME, voxels and sets 1–3. Full covers the other individual metrics and one-factor density, cutoff, and voxel-size sweeps. |
-| Pixel | `lidR::pixel_metrics()` on a preloaded cloud, including grouping and raster creation. Smoke covers sets 2 and 3 at 20 m. Full also varies resolution and uses the lidR-distributed `Megaplot.laz`. |
+| Vector | One installed `metrics_*()` call on prepared input vectors, including argument dispatch and result allocation. Smoke covers basic, HOME, voxels and sets 1–3. Full covers the other individual metrics and one-factor density, cutoff, and voxel-size sweeps. It includes 40,000-point runs for set 1, percentiles, dispersion and L-moments. |
+| Pixel | `lidR::pixel_metrics()` on a preloaded cloud, including grouping and raster creation. Smoke covers sets 2 and 3 at 20 m. Full also varies resolution and runs sets 1–3 on the lidR-distributed `Megaplot.laz`. |
 | Catalog | Open a catalog of four generated LAZ files, read/decompress points through 40 m chunks, calculate set 2 at 20 m, merge, and write a 64-bit floating-point GeoTIFF. lidR 4.3.3 uses a 2 m buffer in wall-to-wall mode. Input generation/compression is setup. Each repetition overwrites the same destination. The OS disk cache is warm. |
 
 Synthetic inputs have fixed seeds, a ground layer and three vegetation
@@ -64,4 +65,6 @@ argument runs one named workload in a fresh R process.
   writes `case.csv` and `metadata.txt`. On macOS, use the wrapper in this mode
   to compare the candidate process peaks.
 
-See [BASELINE.md](BASELINE.md) for the Phase 0 run.
+See [BASELINE.md](BASELINE.md) for the Phase 0 run and
+[PHASE1.md](PHASE1.md) and [PHASE2.md](PHASE2.md) for native implementation
+results.

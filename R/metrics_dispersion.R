@@ -38,7 +38,13 @@ metrics_dispersion <- function(z, dz=1, zmin=NA, zmax=NA) {
   assert_is_a_number(dz)
   if(!is.na(zmin))  assert_is_a_number(zmin)
   if(!is.na(zmax))  assert_is_positive(zmax)
-  
+
+  if (native_heights(z, zmin) && is.null(names(z)) && height_scalar(dz) && dz > 0 &&
+      is.vector(zmax) && (is.na(zmax) || height_scalar(zmax))) {
+    out <- height_statistics(z, zmin, "dispersion")
+    if (!is.null(out)) return(dispersion_profile(out$stats, out$positive, dz, zmax))
+  }
+
   if (!is.na(zmin)) z <- z[z>zmin]
   
   # prepare output 
@@ -49,9 +55,6 @@ metrics_dispersion <- function(z, dz=1, zmin=NA, zmax=NA) {
     CRR=NA_real_,
     zentropy=NA_real_
   )
-  
-  if(!is.na(zmax)) {out <- c(out, list(VCI=NA_real_))}
- 
   
   if (length(z)!=0) { #check if z is empty
     
@@ -69,20 +72,17 @@ metrics_dispersion <- function(z, dz=1, zmin=NA, zmax=NA) {
     # Canopy relief ratio ((mean - min) / (max – min))
     out$CRR = ((mean(z) - min(z)) / (max(z) - min(z)))
     
-    z1 <- z[z>0] # for entropy and VCI forcing z to be always above 0, otherwise function do not work
-    
-    if (length(z1)!=0) { #check if z1 is empty
-      out$zentropy = entropy(z1, dz)
-      # out$VCI = VCI(z1, zmax = max(z1), by = dz)
-    }
-    
-    if(!is.na(zmax) & length(z1)!=0) { #if zmax then include VCI
-      out$VCI = VCI(z1, zmax = zmax, by = dz)
-    }
-    
   }
-  
-  return(out)
+  dispersion_profile(out, if (length(z)) z[z > 0] else numeric(), dz, zmax)
+}
+
+dispersion_profile <- function(out, positive, dz, zmax) {
+  if (!is.na(zmax)) out$VCI <- NA_real_
+  if (length(positive)) {
+    out$zentropy <- entropy(positive, dz)
+    if (!is.na(zmax)) out$VCI <- VCI(positive, zmax = zmax, by = dz)
+  }
+  out
 }
 
 #' @rdname metrics_dispersion

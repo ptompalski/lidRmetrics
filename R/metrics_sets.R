@@ -36,16 +36,19 @@ metrics_set1 <- function(z,
                          interval_count=10, 
                          zintervals=c(0, 0.15, 2, 5, 10, 20, 30)) {
   
-  m_basic   <- metrics_basic(z=z, zmin=zmin)
-  m_prctls  <- metrics_percentiles(z=z, zmin=zmin)
-  m_percab  <- metrics_percabove(z = z, threshold = threshold, zmin = zmin)
-  m_disp    <- metrics_dispersion(z=z, dz=dz, zmin=zmin)
-  m_candens <- metrics_canopydensity(z=z, interval_count = interval_count, zmin = zmin)
-  m_lmom    <- metrics_Lmoments(z=z, zmin=zmin)
+  height <- shared_height_statistics(z, zmin, threshold, dz, interval_count)
+  if (is.null(height)) {
+    height <- c(metrics_basic(z=z, zmin=zmin),
+                metrics_percentiles(z=z, zmin=zmin),
+                metrics_percabove(z=z, threshold=threshold, zmin=zmin),
+                metrics_dispersion(z=z, dz=dz, zmin=zmin),
+                metrics_canopydensity(z=z, interval_count=interval_count, zmin=zmin),
+                metrics_Lmoments(z=z, zmin=zmin))
+  }
   m_lad     <- metrics_lad(z=z, zmin=zmin)
   m_int     <- metrics_interval(z=z, zmin=zmin, zintervals = zintervals)
   
-  m <- c(m_basic, m_prctls, m_percab, m_disp, m_candens, m_lmom, m_lad, m_int)
+  m <- c(height, m_lad, m_int)
   
   return(m)
   

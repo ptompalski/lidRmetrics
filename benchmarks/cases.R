@@ -105,6 +105,15 @@ make_cases <- function(mode, directory, reference, selected) {
   }
 
   if (mode == "full") {
+    large_metrics <- c("set1", "percentiles", "dispersion", "Lmoments")
+    if (!is.null(selected)) {
+      large_metrics <- large_metrics[paste0("vector-", large_metrics, "-density-100") == selected]
+    }
+    if (length(large_metrics)) {
+      points <- benchmark_points(100, side = 20, seed = 8101L)
+      cases <- c(cases, lapply(large_metrics, vector_case, points = points, density = 100,
+                               reference = reference, suffix = "-density-100"))
+    }
     for (value in c(1, 10, 25, 50, 100)) {
       id <- paste0("-density-", value)
       if (is.null(selected) || identical(selected, paste0("vector-set3", id))) {
@@ -128,6 +137,7 @@ make_cases <- function(mode, directory, reference, selected) {
       path <- system.file("extdata", "Megaplot.laz", package = "lidR", mustWork = TRUE)
       megaplot <- lidR::readLAS(path)
       cases <- c(cases, list(
+        pixel_case("set1", megaplot, 20, "lidR-Megaplot.laz", suffix = "-megaplot"),
         pixel_case("set2", megaplot, 20, "lidR-Megaplot.laz", suffix = "-megaplot"),
         pixel_case("set3", megaplot, 20, "lidR-Megaplot.laz", suffix = "-megaplot")
       ))

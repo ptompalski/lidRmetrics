@@ -25,7 +25,12 @@ metrics_percabove <- function(z, threshold = c(2,5), zmin=NA) {
   #check user inputs
   if(!is.na(zmin))  assert_is_a_number(zmin)
   assert_all_are_positive(threshold)
-  
+
+  if (native_heights(z, zmin) && native_height_thresholds(threshold)) {
+    out <- height_statistics(z, zmin, "percabove", threshold)
+    if (!is.null(out)) return(out)
+  }
+
   if (!is.na(zmin)) z <- z[z>zmin]
   
   n <- length(z)

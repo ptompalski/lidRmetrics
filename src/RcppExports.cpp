@@ -21,6 +21,22 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// height_statistics_cpp
+SEXP height_statistics_cpp(SEXP z, double zmin, const std::string& family, Rcpp::NumericVector probabilities, Rcpp::NumericVector threshold, int intervals, Rcpp::Function sequence);
+RcppExport SEXP _lidRmetrics_height_statistics_cpp(SEXP zSEXP, SEXP zminSEXP, SEXP familySEXP, SEXP probabilitiesSEXP, SEXP thresholdSEXP, SEXP intervalsSEXP, SEXP sequenceSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type z(zSEXP);
+    Rcpp::traits::input_parameter< double >::type zmin(zminSEXP);
+    Rcpp::traits::input_parameter< const std::string& >::type family(familySEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type probabilities(probabilitiesSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type threshold(thresholdSEXP);
+    Rcpp::traits::input_parameter< int >::type intervals(intervalsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Function >::type sequence(sequenceSEXP);
+    rcpp_result_gen = Rcpp::wrap(height_statistics_cpp(z, zmin, family, probabilities, threshold, intervals, sequence));
+    return rcpp_result_gen;
+END_RCPP
+}
 // home_cpp
 SEXP home_cpp(SEXP z, SEXP intensity, double zmin);
 RcppExport SEXP _lidRmetrics_home_cpp(SEXP zSEXP, SEXP intensitySEXP, SEXP zminSEXP) {
@@ -52,6 +68,7 @@ END_RCPP
 
 static const R_CallMethodDef CallEntries[] = {
     {"_lidRmetrics_basic_cpp", (DL_FUNC) &_lidRmetrics_basic_cpp, 2},
+    {"_lidRmetrics_height_statistics_cpp", (DL_FUNC) &_lidRmetrics_height_statistics_cpp, 7},
     {"_lidRmetrics_home_cpp", (DL_FUNC) &_lidRmetrics_home_cpp, 3},
     {"_lidRmetrics_voxels_cpp", (DL_FUNC) &_lidRmetrics_voxels_cpp, 7},
     {NULL, NULL, 0}

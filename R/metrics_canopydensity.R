@@ -15,8 +15,12 @@ metrics_canopydensity <- function(z, interval_count=10, zmin=NA) { #after Woods 
   assert_is_a_number(interval_count)
   assert_is_positive(interval_count)
   if(!is.na(zmin))  assert_is_a_number(zmin)
-  
-  
+
+  if (native_heights(z, zmin) && native_height_intervals(interval_count)) {
+    out <- height_statistics(z, zmin, "canopydensity", interval_count = interval_count)
+    if (!is.null(out)) return(out)
+  }
+
   if (!is.na(zmin)) z <- z[z>zmin]
   
   # prepare output 

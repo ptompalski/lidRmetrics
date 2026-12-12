@@ -5,6 +5,10 @@ basic_cpp <- function(z, zmin) {
     .Call(`_lidRmetrics_basic_cpp`, z, zmin)
 }
 
+height_statistics_cpp <- function(z, zmin, family, probabilities, threshold, intervals, sequence) {
+    .Call(`_lidRmetrics_height_statistics_cpp`, z, zmin, family, probabilities, threshold, intervals, sequence)
+}
+
 home_cpp <- function(z, intensity, zmin) {
     .Call(`_lidRmetrics_home_cpp`, z, intensity, zmin)
 }

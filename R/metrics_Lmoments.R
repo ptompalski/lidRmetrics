@@ -27,14 +27,23 @@ metrics_Lmoments <- function(z, zmin=NA) {
   #check user inputs
   if(!is.na(zmin))  assert_is_a_number(zmin)
   
-  # Lmoments - code from Murray Woods. Modified.
-  
+  require_lmoments()
+  if (native_heights(z, zmin)) {
+    out <- height_statistics(z, zmin, "Lmoments")
+    if (!is.null(out)) return(out)
+  }
+  metrics_Lmoments_legacy(z, zmin)
+}
+
+require_lmoments <- function() {
   if (!requireNamespace("Lmoments", quietly = TRUE)) {
     stop("Package \"Lmoments\" is required to run metrics_Lmoments().",
          call. = FALSE)
   }
-  
-  
+}
+
+metrics_Lmoments_legacy <- function(z, zmin) {
+  # Lmoments - code from Murray Woods. Modified.
   if (!is.na(zmin)) z <- z[z>zmin]
   
   lmom_temp <- list(L1 = as.numeric(NA), L2 = as.numeric(NA), L3 = as.numeric(NA), L4 = as.numeric(NA),

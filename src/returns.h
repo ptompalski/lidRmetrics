@@ -13,22 +13,28 @@ struct EchoCounts {
     int single = 0;
     int multiple = 0;
     int valid = 0;
+
+    template <typename Return, typename Total>
+    bool add(Return rn, Total nr) {
+        if (!finite_input(rn) || !finite_input(nr)) return false;
+        const double number = rn;
+        const double total = nr;
+        if (number <= 0 || total <= 0 || number > total) return true;
+        ++valid;
+        first += number == 1;
+        intermediate += number > 1 && number < total;
+        last += number > 1 && number == total;
+        single += total == 1;
+        multiple += total > 1;
+        return true;
+    }
 };
 
 template <typename Return, typename Total>
 std::optional<EchoCounts> count_echoes(const Return* returns, const Total* totals, std::size_t n) {
     EchoCounts counts;
     for (std::size_t j = 0; j < n; ++j) {
-        const double number = returns[j];
-        const double total = totals[j];
-        if (!finite_input(returns[j]) || !finite_input(totals[j])) return std::nullopt;
-        if (number <= 0 || total <= 0 || number > total) continue;
-        ++counts.valid;
-        counts.first += number == 1;
-        counts.intermediate += number > 1 && number < total;
-        counts.last += number > 1 && number == total;
-        counts.single += total == 1;
-        counts.multiple += total > 1;
+        if (!counts.add(returns[j], totals[j])) return std::nullopt;
     }
     return counts;
 }
@@ -38,20 +44,43 @@ std::optional<EchoCounts> count_echoes(const Return* returns, const Total* total
 using ReturnCounts = std::array<int, 16>;
 
 template <typename T>
+bool add_return_number(ReturnCounts& counts, T value) {
+    if constexpr (std::is_integral_v<T>) {
+        if (!finite_input(value)) return true; // table() omits NA
+    } else {
+        if (std::isnan(value)) return true;
+    }
+    if (value < 0 || value >= static_cast<T>(counts.size())) return false;
+    const auto index = static_cast<std::size_t>(value);
+    if (value != static_cast<T>(index)) return false;
+    ++counts[index];
+    return true;
+}
+
+template <typename T>
 std::optional<ReturnCounts> count_return_numbers(const T* returns, std::size_t n) {
     ReturnCounts counts{};
     for (std::size_t j = 0; j < n; ++j) {
-        const T value = returns[j];
-        if constexpr (std::is_integral_v<T>) {
-            if (!finite_input(value)) continue; // table() omits NA
-        } else {
-            if (std::isnan(value)) continue;
-        }
-        if (value < 0 || value >= static_cast<T>(counts.size())) return std::nullopt;
-        const auto index = static_cast<std::size_t>(value);
-        if (value != static_cast<T>(index)) return std::nullopt;
-        ++counts[index];
+        if (!add_return_number(counts, returns[j])) return std::nullopt;
     }
+    return counts;
+}
+
+struct SetReturnCounts {
+    EchoCounts echo;
+    ReturnCounts numbers{};
+};
+
+template <typename Height, typename Return, typename Total>
+std::optional<SetReturnCounts> count_set_returns(const Heights<Height>& heights,
+                                                const Return* returns, const Total* totals) {
+    SetReturnCounts counts;
+    bool valid = true;
+    heights.for_each_retained([&](std::size_t j) {
+        valid &= counts.echo.add(returns[j], totals[j]) &&
+                 add_return_number(counts.numbers, returns[j]);
+    });
+    if (!valid) return std::nullopt;
     return counts;
 }
 

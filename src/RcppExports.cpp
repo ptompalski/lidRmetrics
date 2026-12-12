@@ -21,6 +21,28 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// metric_set_cpp
+SEXP metric_set_cpp(SEXP z, double zmin, Rcpp::NumericVector probabilities, Rcpp::NumericVector threshold, int intervals, double dz, Rcpp::NumericVector breaks, Rcpp::CharacterVector interval_names, Rcpp::Function sequence, Rcpp::Function profile_breaks, SEXP returns, SEXP totals, Rcpp::NumericVector keep);
+RcppExport SEXP _lidRmetrics_metric_set_cpp(SEXP zSEXP, SEXP zminSEXP, SEXP probabilitiesSEXP, SEXP thresholdSEXP, SEXP intervalsSEXP, SEXP dzSEXP, SEXP breaksSEXP, SEXP interval_namesSEXP, SEXP sequenceSEXP, SEXP profile_breaksSEXP, SEXP returnsSEXP, SEXP totalsSEXP, SEXP keepSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type z(zSEXP);
+    Rcpp::traits::input_parameter< double >::type zmin(zminSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type probabilities(probabilitiesSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type threshold(thresholdSEXP);
+    Rcpp::traits::input_parameter< int >::type intervals(intervalsSEXP);
+    Rcpp::traits::input_parameter< double >::type dz(dzSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type breaks(breaksSEXP);
+    Rcpp::traits::input_parameter< Rcpp::CharacterVector >::type interval_names(interval_namesSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Function >::type sequence(sequenceSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Function >::type profile_breaks(profile_breaksSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type returns(returnsSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type totals(totalsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type keep(keepSEXP);
+    rcpp_result_gen = Rcpp::wrap(metric_set_cpp(z, zmin, probabilities, threshold, intervals, dz, breaks, interval_names, sequence, profile_breaks, returns, totals, keep));
+    return rcpp_result_gen;
+END_RCPP
+}
 // height_statistics_cpp
 SEXP height_statistics_cpp(SEXP z, double zmin, const std::string& family, Rcpp::NumericVector probabilities, Rcpp::NumericVector threshold, int intervals, double dz, double zmax, Rcpp::Function sequence);
 RcppExport SEXP _lidRmetrics_height_statistics_cpp(SEXP zSEXP, SEXP zminSEXP, SEXP familySEXP, SEXP probabilitiesSEXP, SEXP thresholdSEXP, SEXP intervalsSEXP, SEXP dzSEXP, SEXP zmaxSEXP, SEXP sequenceSEXP) {
@@ -117,6 +139,7 @@ END_RCPP
 
 static const R_CallMethodDef CallEntries[] = {
     {"_lidRmetrics_basic_cpp", (DL_FUNC) &_lidRmetrics_basic_cpp, 2},
+    {"_lidRmetrics_metric_set_cpp", (DL_FUNC) &_lidRmetrics_metric_set_cpp, 13},
     {"_lidRmetrics_height_statistics_cpp", (DL_FUNC) &_lidRmetrics_height_statistics_cpp, 9},
     {"_lidRmetrics_echo_cpp", (DL_FUNC) &_lidRmetrics_echo_cpp, 2},
     {"_lidRmetrics_return_counts_cpp", (DL_FUNC) &_lidRmetrics_return_counts_cpp, 1},

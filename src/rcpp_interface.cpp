@@ -7,6 +7,12 @@
 
 namespace {
 
+constexpr R_xlen_t basic_size = 9;
+constexpr R_xlen_t dispersion_size = 5;
+constexpr R_xlen_t lmoments_size = 7;
+constexpr R_xlen_t lad_size = 5;
+constexpr R_xlen_t echo_size = 13;
+
 double cutoff(double zmin) {
     return std::isnan(zmin) ? -std::numeric_limits<double>::infinity() : zmin;
 }
@@ -29,9 +35,32 @@ auto with_numeric_data(SEXP x, Function evaluate) {
     return TYPEOF(x) == INTSXP ? evaluate(INTEGER(x)) : evaluate(REAL(x));
 }
 
+class MetricList {
+public:
+    explicit MetricList(R_xlen_t size) : values_(size), names_(size) {}
+
+    template <typename T>
+    void add(const Rcpp::String& name, const T& value) {
+        names_[next_] = name;
+        values_[next_] = value;
+        ++next_;
+    }
+
+    Rcpp::List finish() {
+        values_.names() = names_;
+        return values_;
+    }
+
+private:
+    Rcpp::List values_;
+    Rcpp::CharacterVector names_;
+    R_xlen_t next_ = 0;
+};
+
 template <typename T>
 std::optional<double> entropy_result(lidrmetrics::Heights<T>& heights, double dz,
-                                     double top, bool fixed, const Rcpp::Function& sequence) {
+                                     double top, bool fixed, const Rcpp::Function& sequence,
+                                     bool shared) {
     if (heights.maximum() <= 0 || heights.size() == 0 || top < 2 * dz) return NA_REAL;
     const double layers = std::ceil(top / dz);
     const double end = layers * dz;
@@ -39,22 +68,29 @@ std::optional<double> entropy_result(lidrmetrics::Heights<T>& heights, double dz
     const Rcpp::NumericVector breaks = sequence(0, end, dz);
     if (breaks.size() < 3 || !strictly_increasing(breaks)) return std::nullopt;
     lidrmetrics::HeightBins bins(breaks.begin(), breaks.size(), false, false);
-    bool has_positive = false;
-    heights.for_each([&](double z) {
-        if (z <= 0 || (fixed && z >= top)) return;
-        has_positive = true;
-        bins.add(z);
-    });
-    // VCI's min() warns when the upper cutoff excludes every positive height.
-    if (!has_positive) return std::nullopt;
+    if (shared && static_cast<std::size_t>(breaks.size()) < heights.size()) {
+        const auto& sorted = heights.sorted();
+        const auto first = std::upper_bound(sorted.begin(), sorted.end(), 0.0);
+        const auto last = std::lower_bound(first, sorted.end(), breaks[breaks.size() - 1]);
+        bins.add_sorted(first, last);
+    } else {
+        bool has_positive = false;
+        heights.for_each([&](double z) {
+            if (z <= 0 || (fixed && z >= top)) return;
+            has_positive = true;
+            bins.add(z);
+        });
+        // VCI's min() warns when the upper cutoff excludes every positive height.
+        if (!has_positive) return std::nullopt;
+    }
     const double entropy = lidrmetrics::normalized_entropy(bins.counts());
     return std::isnan(entropy) ? NA_REAL : entropy;
 }
 
 template <typename T>
-Rcpp::RObject basic_result(lidrmetrics::Heights<T>& heights) {
+bool add_basic(MetricList& result, lidrmetrics::Heights<T>& heights) {
     const auto out = lidrmetrics::basic(heights);
-    if (!out) return R_NilValue;
+    if (!out) return false;
 
     const bool count_fits = out->count <= static_cast<std::size_t>(INT_MAX);
     const Rcpp::RObject count = count_fits
@@ -66,56 +102,51 @@ Rcpp::RObject basic_result(lidrmetrics::Heights<T>& heights) {
     };
     const double variance = out->count > 1 ? out->variance : NA_REAL;
     const double sd = out->count > 1 ? std::sqrt(variance) : NA_REAL;
-    return Rcpp::List::create(
-        Rcpp::_["n"] = count,
-        Rcpp::_["zmax"] = endpoint(out->maximum),
-        Rcpp::_["zmin"] = endpoint(out->minimum),
-        Rcpp::_["zmean"] = out->count ? out->mean : NA_REAL,
-        Rcpp::_["zvar"] = variance,
-        Rcpp::_["zsd"] = sd,
-        Rcpp::_["zcv"] = out->count > 1 ? sd / out->mean * 100 : NA_REAL,
-        Rcpp::_["zskew"] = out->count ? out->skewness : NA_REAL,
-        Rcpp::_["zkurt"] = out->count ? out->kurtosis : NA_REAL);
+    result.add("n", count);
+    result.add("zmax", endpoint(out->maximum));
+    result.add("zmin", endpoint(out->minimum));
+    result.add("zmean", out->count ? out->mean : NA_REAL);
+    result.add("zvar", variance);
+    result.add("zsd", sd);
+    result.add("zcv", out->count > 1 ? sd / out->mean * 100 : NA_REAL);
+    result.add("zskew", out->count ? out->skewness : NA_REAL);
+    result.add("zkurt", out->count ? out->kurtosis : NA_REAL);
+    return true;
 }
 
 template <typename T>
-Rcpp::List percentile_result(lidrmetrics::Heights<T>& heights,
-                             const Rcpp::NumericVector& probabilities) {
+void add_percentiles(MetricList& result, lidrmetrics::Heights<T>& heights,
+                     const Rcpp::NumericVector& probabilities) {
     const auto& sorted = heights.sorted();
-    Rcpp::List result(probabilities.size());
+    const Rcpp::CharacterVector names = probabilities.names();
     for (R_xlen_t j = 0; j < probabilities.size(); ++j) {
-        result[j] = sorted.empty() ? NA_REAL : lidrmetrics::quantile_type7(sorted, probabilities[j]);
+        result.add(names[j], sorted.empty() ? NA_REAL
+                                            : lidrmetrics::quantile_type7(sorted, probabilities[j]));
     }
-    result.names() = probabilities.names();
-    return result;
 }
 
 template <typename T>
-Rcpp::RObject percabove_result(lidrmetrics::Heights<T>& heights, const Rcpp::NumericVector& threshold) {
+bool add_percabove(MetricList& result, lidrmetrics::Heights<T>& heights,
+                   const Rcpp::NumericVector& threshold) {
     const auto n = heights.size();
     const double mean = n ? heights.mean() : R_NaN;
-    if (n && !std::isfinite(mean)) return R_NilValue;
+    if (n && !std::isfinite(mean)) return false;
     const auto percent = [&](double level) {
         return n ? static_cast<double>(heights.count_above(level)) / n * 100 : R_NaN;
     };
-    Rcpp::List out(threshold.size() + 1);
-    out[0] = percent(mean);
-    for (R_xlen_t j = 0; j < threshold.size(); ++j) out[j + 1] = percent(threshold[j]);
     const Rcpp::CharacterVector names = threshold.names();
-    Rcpp::CharacterVector result_names(threshold.size() + 1);
-    result_names[0] = "pzabovemean";
-    std::copy(names.begin(), names.end(), result_names.begin() + 1);
-    out.names() = result_names;
-    return out;
+    result.add("pzabovemean", percent(mean));
+    for (R_xlen_t j = 0; j < threshold.size(); ++j) result.add(names[j], percent(threshold[j]));
+    return true;
 }
 
 template <typename T>
-Rcpp::RObject dispersion_result(lidrmetrics::Heights<T>& heights, double dz, double zmax,
-                                const Rcpp::Function& sequence) {
+bool add_dispersion(MetricList& result, lidrmetrics::Heights<T>& heights, double dz, double zmax,
+                     const Rcpp::Function& sequence, bool shared) {
     const auto n = heights.size();
     const auto stats = n ? lidrmetrics::dispersion(heights)
                          : std::optional<lidrmetrics::Dispersion>{};
-    if (n && !stats) return R_NilValue;
+    if (n && !stats) return false;
     const auto deviation = [&]() -> Rcpp::RObject {
         if (!n) return Rcpp::wrap(NA_REAL);
         if (std::is_integral_v<T> && n % 2) {
@@ -123,60 +154,62 @@ Rcpp::RObject dispersion_result(lidrmetrics::Heights<T>& heights, double dz, dou
         }
         return Rcpp::wrap(stats->median_deviation);
     };
-    const auto entropy = entropy_result(heights, dz, heights.maximum(), false, sequence);
-    if (!entropy) return R_NilValue;
-    Rcpp::List out = Rcpp::List::create(
-        Rcpp::_["ziqr"] = n ? stats->iqr : NA_REAL,
-        Rcpp::_["zMADmean"] = n ? stats->mean_deviation : NA_REAL,
-        Rcpp::_["zMADmedian"] = deviation(),
-        Rcpp::_["CRR"] = n ? stats->relief_ratio : NA_REAL,
-        Rcpp::_["zentropy"] = *entropy);
+    const auto entropy = entropy_result(heights, dz, heights.maximum(), false, sequence, shared);
+    if (!entropy) return false;
+    result.add("ziqr", n ? stats->iqr : NA_REAL);
+    result.add("zMADmean", n ? stats->mean_deviation : NA_REAL);
+    result.add("zMADmedian", deviation());
+    result.add("CRR", n ? stats->relief_ratio : NA_REAL);
+    result.add("zentropy", *entropy);
     if (!std::isnan(zmax)) {
-        const auto vci = entropy_result(heights, dz, zmax, true, sequence);
-        if (!vci) return R_NilValue;
-        out.push_back(*vci, "VCI");
+        const auto vci = entropy_result(heights, dz, zmax, true, sequence, false);
+        if (!vci) return false;
+        result.add("VCI", *vci);
     }
-    return out;
+    return true;
 }
 
 template <typename T>
-Rcpp::RObject canopy_result(lidrmetrics::Heights<T>& heights, int intervals,
-                            const Rcpp::Function& sequence, bool shared) {
+bool add_canopy(MetricList& result, lidrmetrics::Heights<T>& heights, int intervals,
+                const Rcpp::Function& sequence, bool shared) {
     const double minimum = heights.minimum();
     const double maximum = heights.maximum();
-    Rcpp::List out(intervals - 1);
     if (heights.size() == 0 || minimum == maximum) {
-        std::fill(out.begin(), out.end(), Rcpp::wrap(heights.size() ? 0.0 : NA_REAL));
+        for (int j = 1; j < intervals; ++j) {
+            result.add("zpcum" + std::to_string(j), heights.size() ? 0.0 : NA_REAL);
+        }
     } else {
         const double range = maximum - minimum;
         const double step = range / intervals;
         if (!std::isfinite(step) || step == 0 ||
-            (std::is_integral_v<T> && range > INT_MAX)) return R_NilValue;
+            (std::is_integral_v<T> && range > INT_MAX)) return false;
         // Use R's sequence rounding and final-break clamping.
         const Rcpp::NumericVector breaks = sequence(minimum, maximum, step);
         const auto density = lidrmetrics::canopy_density(heights, intervals, breaks.begin(),
                                                        breaks.size(), shared);
-        for (int j = 0; j < intervals - 1; ++j) out[j] = density[j];
+        for (int j = 1; j < intervals; ++j) {
+            result.add("zpcum" + std::to_string(j), density[j - 1]);
+        }
     }
-    Rcpp::CharacterVector names(intervals - 1);
-    for (int j = 0; j < intervals - 1; ++j) names[j] = "zpcum" + std::to_string(j + 1);
-    out.names() = names;
-    return out;
+    return true;
 }
 
 template <typename T>
-Rcpp::RObject lmoments_result(lidrmetrics::Heights<T>& heights) {
-    if (heights.size() < 4) {
-        return Rcpp::List::create(Rcpp::_["L1"] = NA_REAL, Rcpp::_["L2"] = NA_REAL,
-            Rcpp::_["L3"] = NA_REAL, Rcpp::_["L4"] = NA_REAL, Rcpp::_["Lskew"] = NA_REAL,
-            Rcpp::_["Lkurt"] = NA_REAL, Rcpp::_["Lcoefvar"] = NA_REAL);
-    }
-    const auto result = lidrmetrics::lmoments(heights.sorted());
-    if (!result) return R_NilValue;
-    const auto [l1, l2, l3, l4] = *result;
-    return Rcpp::List::create(Rcpp::_["L1"] = l1, Rcpp::_["L2"] = l2,
-        Rcpp::_["L3"] = l3, Rcpp::_["L4"] = l4, Rcpp::_["Lskew"] = l3 / l2,
-        Rcpp::_["Lkurt"] = l4 / l2, Rcpp::_["Lcoefvar"] = l2 / l1);
+bool add_lmoments(MetricList& result, lidrmetrics::Heights<T>& heights) {
+    const bool short_sample = heights.size() < 4;
+    std::optional<std::array<double, 4>> moments = short_sample
+        ? std::optional{std::array<double, 4>{NA_REAL, NA_REAL, NA_REAL, NA_REAL}}
+        : lidrmetrics::lmoments(heights.sorted());
+    if (!moments) return false;
+    const auto [l1, l2, l3, l4] = *moments;
+    result.add("L1", l1);
+    result.add("L2", l2);
+    result.add("L3", l3);
+    result.add("L4", l4);
+    result.add("Lskew", short_sample ? NA_REAL : l3 / l2);
+    result.add("Lkurt", short_sample ? NA_REAL : l4 / l2);
+    result.add("Lcoefvar", short_sample ? NA_REAL : l2 / l1);
+    return true;
 }
 
 template <typename T>
@@ -185,29 +218,30 @@ Rcpp::RObject height_result(const T* z, std::size_t size, double zmin, const std
                             int intervals, double dz, double zmax, const Rcpp::Function& sequence) {
     lidrmetrics::Heights<T> heights(z, size, cutoff(zmin));
     if (!heights.valid()) return R_NilValue;
-    if (family == "percentiles") return percentile_result(heights, probabilities);
-    if (family == "percabove") return percabove_result(heights, threshold);
-    if (family == "dispersion") return dispersion_result(heights, dz, zmax, sequence);
-    if (family == "canopydensity") return canopy_result(heights, intervals, sequence, false);
-    if (family == "Lmoments") return lmoments_result(heights);
-    if (family != "all") Rcpp::stop("Unknown height metric family");
-
-    const auto basic = basic_result(heights);
-    if (basic.isNULL()) return R_NilValue;
-    const auto percentiles = percentile_result(heights, probabilities);
-    const auto above = percabove_result(heights, threshold);
-    const auto dispersion = dispersion_result(heights, dz, zmax, sequence);
-    if (above.isNULL() || dispersion.isNULL()) return R_NilValue;
-    const auto canopy = canopy_result(heights, intervals, sequence, true);
-    if (canopy.isNULL()) return R_NilValue;
-    return Rcpp::List::create(Rcpp::_["basic"] = basic, Rcpp::_["percentiles"] = percentiles,
-        Rcpp::_["percabove"] = above, Rcpp::_["dispersion"] = dispersion,
-        Rcpp::_["canopydensity"] = canopy, Rcpp::_["Lmoments"] = lmoments_result(heights));
+    if (family == "percentiles") {
+        MetricList result(probabilities.size());
+        add_percentiles(result, heights, probabilities);
+        return result.finish();
+    }
+    if (family == "percabove") {
+        MetricList result(threshold.size() + 1);
+        if (add_percabove(result, heights, threshold)) return result.finish();
+    } else if (family == "dispersion") {
+        MetricList result(dispersion_size + !std::isnan(zmax));
+        if (add_dispersion(result, heights, dz, zmax, sequence, false)) return result.finish();
+    } else if (family == "canopydensity") {
+        MetricList result(intervals - 1);
+        if (add_canopy(result, heights, intervals, sequence, false)) return result.finish();
+    } else if (family == "Lmoments") {
+        MetricList result(lmoments_size);
+        if (add_lmoments(result, heights)) return result.finish();
+    }
+    return R_NilValue;
 }
 
 template <typename T>
 std::optional<std::vector<std::size_t>> histogram_counts(lidrmetrics::Heights<T>& heights,
-    const Rcpp::NumericVector& breaks, bool right, bool include_lowest) {
+    const Rcpp::NumericVector& breaks, bool right, bool include_lowest, bool shared = false) {
     const double range = heights.maximum() - heights.minimum();
     if (std::is_integral_v<T> && breaks.size() <= 3 && range > INT_MAX) return std::nullopt;
     const auto edges = lidrmetrics::histogram_breaks(breaks.begin(), breaks.size(), range,
@@ -215,14 +249,135 @@ std::optional<std::vector<std::size_t>> histogram_counts(lidrmetrics::Heights<T>
     if (!edges) return std::nullopt;
     lidrmetrics::HeightBins bins(edges->data(), edges->size(), right, include_lowest);
     bool all_counted = true;
-    heights.for_each([&](double z) { all_counted &= bins.add(z); });
+    if (shared && static_cast<std::size_t>(breaks.size()) < heights.size()) {
+        const auto& sorted = heights.sorted();
+        all_counted = bins.add_sorted(sorted.begin(), sorted.end());
+    } else {
+        heights.for_each([&](double z) { all_counted &= bins.add(z); });
+    }
     if (!all_counted) return std::nullopt;
     return bins.counts();
 }
 
-Rcpp::List lad_result(double minimum, double maximum, double mean, double cv, double sum) {
-    return Rcpp::List::create(Rcpp::_["lad_min"] = minimum, Rcpp::_["lad_max"] = maximum,
-        Rcpp::_["lad_mean"] = mean, Rcpp::_["lad_cv"] = cv, Rcpp::_["lad_sum"] = sum);
+void write_lad(MetricList& result, double minimum, double maximum, double mean,
+               double cv, double sum) {
+    result.add("lad_min", minimum);
+    result.add("lad_max", maximum);
+    result.add("lad_mean", mean);
+    result.add("lad_cv", cv);
+    result.add("lad_sum", sum);
+}
+
+template <typename T, typename GetBreaks>
+bool add_lad(MetricList& result, lidrmetrics::Heights<T>& heights, double extinction,
+             GetBreaks profile_breaks, bool shared) {
+    if (heights.size() <= 2) {
+        write_lad(result, NA_REAL, NA_REAL, NA_REAL, NA_REAL, NA_REAL);
+        return true;
+    }
+    const Rcpp::RObject axis = profile_breaks(static_cast<T>(heights.minimum()),
+                                             static_cast<T>(heights.maximum()));
+    if (axis.isNULL()) {
+        write_lad(result, NA_REAL, NA_REAL, R_NaN, NA_REAL, 0);
+        return true;
+    }
+    const Rcpp::NumericVector breaks(axis);
+    if (breaks.size() < 3 || !strictly_increasing(breaks)) return false;
+    const auto counts = histogram_counts(heights, breaks, true, true, shared);
+    if (!counts) return false;
+    const auto profile = lidrmetrics::summarize_lad(*counts, extinction);
+    if (!profile) return false;
+    write_lad(result, profile->minimum, profile->maximum, profile->mean,
+              profile->cv.value_or(NA_REAL), profile->sum);
+    return true;
+}
+
+double interval_percentage(std::size_t count, std::size_t total) {
+    return total ? static_cast<double>(count) / total * 100 : 0;
+}
+
+void add_echo(MetricList& result, const lidrmetrics::EchoCounts& counts, std::size_t n) {
+    const auto count = [&](int value) { return n ? value : NA_INTEGER; };
+    const auto percent = [&](int value) {
+        if (!n) return NA_REAL;
+        return counts.valid ? static_cast<double>(value) / counts.valid * 100 : R_NaN;
+    };
+    const auto ratio = [](int numerator, int denominator) {
+        return denominator ? static_cast<double>(numerator) / denominator : NA_REAL;
+    };
+    result.add("n_first", count(counts.first));
+    result.add("n_intermediate", count(counts.intermediate));
+    result.add("n_last", count(counts.last));
+    result.add("n_single", count(counts.single));
+    result.add("n_multiple", count(counts.multiple));
+    result.add("p_first", percent(counts.first));
+    result.add("p_intermidiate", percent(counts.intermediate));
+    result.add("p_last", percent(counts.last));
+    result.add("p_single", percent(counts.single));
+    result.add("p_multiple", percent(counts.multiple));
+    result.add("ratio_last_first", ratio(counts.last, counts.first));
+    result.add("ratio_intermediate_first", ratio(counts.intermediate, counts.first));
+    result.add("ratio_multiple_single", ratio(counts.multiple, counts.single));
+}
+
+template <typename T>
+Rcpp::RObject set_result(lidrmetrics::Heights<T>& heights, const Rcpp::NumericVector& probabilities,
+    const Rcpp::NumericVector& threshold, int intervals, double dz,
+    const Rcpp::NumericVector& breaks, const Rcpp::CharacterVector& interval_names,
+    const Rcpp::Function& sequence, const Rcpp::Function& profile_breaks,
+    const std::optional<lidrmetrics::SetReturnCounts>& returns, const Rcpp::NumericVector& keep) {
+    R_xlen_t return_size = 0;
+    if (returns) {
+        const auto& numbers = returns->numbers;
+        const auto observed = std::count_if(numbers.begin(), numbers.end(),
+                                            [](int count) { return count > 0; });
+        const auto n = keep.size() ? keep.size() : observed;
+        if (!n) return R_NilValue;
+        return_size = echo_size + n;
+    }
+    const R_xlen_t size = basic_size + probabilities.size() + threshold.size() + 1 +
+        dispersion_size + (intervals - 1) + lmoments_size + lad_size + interval_names.size() +
+        return_size;
+    MetricList result(size);
+    if (!add_basic(result, heights)) return R_NilValue;
+    add_percentiles(result, heights, probabilities);
+    if (!add_percabove(result, heights, threshold) ||
+        !add_dispersion(result, heights, dz, NA_REAL, sequence, true) ||
+        !add_canopy(result, heights, intervals, sequence, true) ||
+        !add_lmoments(result, heights)) return R_NilValue;
+
+    // The set's dz controls dispersion. LAD uses the standalone defaults.
+    if (heights.size() > 2 && heights.maximum() - std::max(heights.minimum(), 2.0) >= INT_MAX) {
+        return R_NilValue;
+    }
+    if (!add_lad(result, heights, 0.5, profile_breaks, true)) return R_NilValue;
+    if (heights.size()) {
+        const auto counts = histogram_counts(heights, breaks, false, false, true);
+        if (!counts) return R_NilValue;
+        for (R_xlen_t j = 0; j < interval_names.size(); ++j) {
+            result.add(interval_names[j], interval_percentage((*counts)[j], heights.size()));
+        }
+    } else {
+        for (R_xlen_t j = 0; j < interval_names.size(); ++j) result.add(interval_names[j], 0.0);
+    }
+    if (returns) {
+        add_echo(result, returns->echo, heights.size());
+        if (keep.size()) {
+            const Rcpp::CharacterVector names = keep.names();
+            for (R_xlen_t j = 0; j < keep.size(); ++j) {
+                const auto number = static_cast<std::size_t>(keep[j]);
+                const int count = keep[j] == number ? returns->numbers[number] : 0;
+                result.add(names[j], count ? count : NA_INTEGER);
+            }
+        } else {
+            for (std::size_t j = 0; j < returns->numbers.size(); ++j) {
+                if (const int count = returns->numbers[j]) {
+                    result.add("n_return_" + std::to_string(j), count);
+                }
+            }
+        }
+    }
+    return result.finish();
 }
 
 } // namespace
@@ -233,9 +388,34 @@ SEXP basic_cpp(SEXP z, double zmin) {
     const auto evaluate = [&](const auto* values) -> Rcpp::RObject {
         lidrmetrics::Heights heights(values, size, cutoff(zmin));
         if (!heights.valid()) return R_NilValue;
-        return basic_result(heights);
+        MetricList result(basic_size);
+        if (!add_basic(result, heights)) return R_NilValue;
+        return result.finish();
     };
     return TYPEOF(z) == INTSXP ? evaluate(INTEGER(z)) : evaluate(REAL(z));
+}
+
+// [[Rcpp::export(rng = false)]]
+SEXP metric_set_cpp(SEXP z, double zmin, Rcpp::NumericVector probabilities,
+                    Rcpp::NumericVector threshold, int intervals, double dz,
+                    Rcpp::NumericVector breaks, Rcpp::CharacterVector interval_names,
+                    Rcpp::Function sequence, Rcpp::Function profile_breaks,
+                    SEXP returns, SEXP totals, Rcpp::NumericVector keep) {
+    return with_numeric_data(z, [&](const auto* values) -> Rcpp::RObject {
+        lidrmetrics::Heights heights(values, XLENGTH(z), cutoff(zmin));
+        if (!heights.valid()) return R_NilValue;
+        std::optional<lidrmetrics::SetReturnCounts> counts;
+        if (!Rf_isNull(returns)) {
+            counts = with_numeric_data(returns, [&](const auto* rn) {
+                return with_numeric_data(totals, [&](const auto* nr) {
+                    return lidrmetrics::count_set_returns(heights, rn, nr);
+                });
+            });
+            if (!counts) return R_NilValue;
+        }
+        return set_result(heights, probabilities, threshold, intervals, dz, breaks, interval_names,
+                          sequence, profile_breaks, counts, keep);
+    });
 }
 
 // [[Rcpp::export(rng = false)]]
@@ -260,28 +440,9 @@ SEXP echo_cpp(SEXP returns, SEXP totals) {
         });
     });
     if (!counts) return R_NilValue;
-    const auto count = [&](int value) { return n ? value : NA_INTEGER; };
-    const auto percent = [&](int value) {
-        if (!n) return NA_REAL;
-        return counts->valid ? static_cast<double>(value) / counts->valid * 100 : R_NaN;
-    };
-    const auto ratio = [](int numerator, int denominator) {
-        return denominator ? static_cast<double>(numerator) / denominator : NA_REAL;
-    };
-    return Rcpp::List::create(
-        Rcpp::_["n_first"] = count(counts->first),
-        Rcpp::_["n_intermediate"] = count(counts->intermediate),
-        Rcpp::_["n_last"] = count(counts->last),
-        Rcpp::_["n_single"] = count(counts->single),
-        Rcpp::_["n_multiple"] = count(counts->multiple),
-        Rcpp::_["p_first"] = percent(counts->first),
-        Rcpp::_["p_intermidiate"] = percent(counts->intermediate),
-        Rcpp::_["p_last"] = percent(counts->last),
-        Rcpp::_["p_single"] = percent(counts->single),
-        Rcpp::_["p_multiple"] = percent(counts->multiple),
-        Rcpp::_["ratio_last_first"] = ratio(counts->last, counts->first),
-        Rcpp::_["ratio_intermediate_first"] = ratio(counts->intermediate, counts->first),
-        Rcpp::_["ratio_multiple_single"] = ratio(counts->multiple, counts->single));
+    MetricList result(echo_size);
+    add_echo(result, *counts, n);
+    return result.finish();
 }
 
 // [[Rcpp::export(rng = false)]]
@@ -302,7 +463,7 @@ SEXP interval_cpp(SEXP z, Rcpp::NumericVector breaks, bool right) {
         if (!counts) return R_NilValue;
         Rcpp::NumericVector out(counts->size());
         std::transform(counts->begin(), counts->end(), out.begin(), [&](std::size_t count) {
-            return static_cast<double>(count) / heights.size() * 100;
+            return interval_percentage(count, heights.size());
         });
         return out;
     });
@@ -311,20 +472,14 @@ SEXP interval_cpp(SEXP z, Rcpp::NumericVector breaks, bool right) {
 // [[Rcpp::export(rng = false)]]
 SEXP lad_cpp(SEXP z, SEXP dz, double extinction, SEXP z0, Rcpp::Function profile_breaks) {
     return with_numeric_data(z, [&](const auto* values) -> Rcpp::RObject {
-        using Height = std::decay_t<decltype(*values)>;
         lidrmetrics::Heights heights(values, XLENGTH(z), cutoff(NA_REAL));
         if (!heights.valid()) return R_NilValue;
-        const Rcpp::RObject axis = profile_breaks(static_cast<Height>(heights.minimum()),
-                                                 static_cast<Height>(heights.maximum()), dz, z0);
-        if (axis.isNULL()) return lad_result(NA_REAL, NA_REAL, R_NaN, NA_REAL, 0);
-        const Rcpp::NumericVector breaks(axis);
-        if (breaks.size() < 3 || !strictly_increasing(breaks)) return R_NilValue;
-        const auto counts = histogram_counts(heights, breaks, true, true);
-        if (!counts) return R_NilValue;
-        const auto profile = lidrmetrics::summarize_lad(*counts, extinction);
-        if (!profile) return R_NilValue;
-        return lad_result(profile->minimum, profile->maximum, profile->mean,
-                          profile->cv.value_or(NA_REAL), profile->sum);
+        MetricList result(lad_size);
+        const auto axis = [&](auto minimum, auto maximum) {
+            return profile_breaks(minimum, maximum, dz, z0);
+        };
+        if (!add_lad(result, heights, extinction, axis, false)) return R_NilValue;
+        return result.finish();
     });
 }
 

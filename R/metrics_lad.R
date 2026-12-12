@@ -71,7 +71,7 @@ metrics_lad <- function(z, zmin=NA, dz = 1, k = 0.5, z0 = 2) {
 }
 
 # Match the lidR profile origin and retain R's sequence rounding.
-lad_breaks <- function(minimum, maximum, dz, z0) {
+lad_breaks <- function(minimum, maximum, dz = 1, z0 = 2) {
   if (z0 < minimum) z0 <- floor((minimum - z0) / dz) * dz + z0
   if (z0 >= maximum) return(NULL)
   c(-Inf, seq(z0, ceiling((maximum - z0) / dz) * dz + z0, dz))

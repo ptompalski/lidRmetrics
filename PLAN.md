@@ -1,6 +1,6 @@
 # lidRmetrics — native C++ / Rcpp refactoring plan
 
-Status: Phase 3 complete on `dev` with local Windows verification. See the [Phase 3 benchmarks](benchmarks/PHASE3.md), [Phase 2 benchmarks](benchmarks/PHASE2.md), [Phase 1 benchmarks](benchmarks/PHASE1.md) and [Phase 0 baseline](benchmarks/BASELINE.md).
+Phase 4 is complete on `dev` with local Windows verification. See the [Phase 4 benchmarks](benchmarks/PHASE4.md), [Phase 3 benchmarks](benchmarks/PHASE3.md), [Phase 2 benchmarks](benchmarks/PHASE2.md), [Phase 1 benchmarks](benchmarks/PHASE1.md) and [Phase 0 baseline](benchmarks/BASELINE.md).
 Baseline: main at aa9f66f957f99b4e938ff874e52936d79e6f3452 (lidRmetrics 0.1.5).
 Development branch: dev. Candidate release: 0.2.0 (subject to compatibility decisions).
 Read AGENTS.md and WORK_JOURNAL.md before starting. Work phase by phase; keep main stable.
@@ -159,10 +159,9 @@ axis and histogram calculations to retain existing grid and bin boundaries.
 - [x] Test shared context against each standalone wrapper and benchmark.
 Acceptance: individual output parity and performance/memory results; no repeated unnecessary sorting within shared context.
 
-Phase 2 uses the shared height context for the first six families in set 1.
-LAD, interval, entropy and VCI retain their existing definitions and
-implementations. Phase 4 still covers whole-set integration. The shared
-path sorts retained heights once. R generates canopy breaks and handles
+Phase 2 introduced the shared height context for the first six families
+in set 1. LAD, interval, entropy and VCI kept their prior implementations
+at that stage. The shared path sorts retained heights once. R generates canopy breaks and handles
 L-moment ratios sensitive to cancellation. The [Phase 2 benchmark
 report](benchmarks/PHASE2.md) covers all 43 workloads and the isolated
 peak working-set comparison.
@@ -188,10 +187,23 @@ Both builds passed all 49 workloads against the pinned R source. The
 timings, R allocations and isolated process peak working set.
 
 ### Phase 4 — Integrated sets 1 and 2
-- [ ] One native call per set; reuse common intermediate data and avoid multiple list allocations.
-- [ ] Retain API, names, output order and shortcuts; test public custom combinations and real raster results.
-- [ ] Benchmark against baseline raw functions, pixel_metrics and catalog workflow.
+- [x] One native call per set on the supported path. Reuse the height context and return scan, and allocate one named result list.
+- [x] Retain API, names, output order and shortcuts. Verify custom lidR combinations and raster results, and compare 3,600 seeded set calls against the Phase 3 build.
+- [x] Benchmark raw functions, pixel_metrics and the catalog workflow against the original R and post-correction Phase 3 builds. Record the [Phase 4 results](benchmarks/PHASE4.md).
 Acceptance: parity or approved documented changes; measured set performance and check results.
+
+Each integrated path constructs one named list from a shared height context.
+It reuses sorted heights for profile bins when the point count exceeds the
+break count. Set 2 counts both return populations in one retained-point scan.
+The standalone LAD defaults, histogram boundary rules and corrected echo2
+labels are preserved. The standalone wrappers handle exceptional inputs.
+
+The Windows source package built and passed `R CMD check --no-manual` with
+2,045 passing expectations, zero errors or warnings and four existing notes.
+All three builds passed the 49-workload benchmark preflight. At 40,000 points,
+set 1 went from 4.039 to 2.740 ms and set 2 from 4.373 to 2.545 ms against the
+post-correction Phase 3 build at `6599eb0`. The focused catalog runs gave
+overlapping timing ranges. Hosted CI and minimum-R verification remain pending.
 
 ### Phase 5 — Complete set3
 - [ ] Optimize KDE (preserve stats::density behaviour/options or fall back), rumple (exact decimation and triangulation), integrate HOME and voxels.
@@ -238,5 +250,8 @@ Acceptance: separate agreed scope, integration design and measured tests. At aud
   for the standalone metric and sets 2 and 3. Counts now follow the actual
   return numbers. Requested absent returns continue to report `NA`.
   The benchmark reference checks these counts independently by default.
-- Next implementation phase: integrate sets 1 and 2 while keeping their
-  metric-specific height filters, bin rules and output order.
+- Phase 4 integrated sets 1 and 2 and verified their public signatures,
+  custom combinations and raster outputs. The [Phase 4 report](benchmarks/PHASE4.md)
+  records the comparison with both timing baselines and the focused catalog runs.
+- Phase 5 covers set 3, starting with profiling KDE and rumple. Review
+  rumple threshold propagation separately before changing its outputs.

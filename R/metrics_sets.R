@@ -37,22 +37,16 @@ metrics_set1 <- function(z,
                          interval_count=10, 
                          zintervals=c(0, 0.15, 2, 5, 10, 20, 30)) {
   
-  height <- shared_height_statistics(z, zmin, threshold, dz, interval_count)
-  if (is.null(height)) {
-    height <- c(metrics_basic(z=z, zmin=zmin),
-                metrics_percentiles(z=z, zmin=zmin),
-                metrics_percabove(z=z, threshold=threshold, zmin=zmin),
-                metrics_dispersion(z=z, dz=dz, zmin=zmin),
-                metrics_canopydensity(z=z, interval_count=interval_count, zmin=zmin),
-                metrics_Lmoments(z=z, zmin=zmin))
-  }
-  m_lad     <- metrics_lad(z=z, zmin=zmin)
-  m_int     <- metrics_interval(z=z, zmin=zmin, zintervals = zintervals)
-  
-  m <- c(height, m_lad, m_int)
-  
-  return(m)
-  
+  out <- native_metric_set(z, zmin, threshold, dz, interval_count, zintervals)
+  if (!is.null(out)) return(out)
+  c(metrics_basic(z, zmin),
+    metrics_percentiles(z, zmin),
+    metrics_percabove(z, threshold, zmin),
+    metrics_dispersion(z, dz, zmin),
+    metrics_canopydensity(z, interval_count, zmin),
+    metrics_Lmoments(z, zmin),
+    metrics_lad(z, zmin),
+    metrics_interval(z, zintervals, zmin))
 }
 
 #' @rdname metrics_sets
@@ -74,18 +68,43 @@ metrics_set2  <- function(z,
                           KeepReturns = c(1, 2, 3, 4)
                           ) {
   
-  m_set1    <- metrics_set1(z = z, zmin = zmin, threshold = threshold, dz = dz, interval_count = interval_count, zintervals = zintervals)
-  m_echo    <- metrics_echo(ReturnNumber = ReturnNumber, NumberOfReturns = NumberOfReturns, z = z, zmin = zmin)
-  m_echo2   <- metrics_echo2(ReturnNumber = ReturnNumber, KeepReturns = KeepReturns, z=z, zmin=zmin)
-  
-  # m_rumple  <- metrics_rumple(x = x, y = y, z = z, pixel_size = pixel_size)
-  # m_vox     <- metrics_voxels(x = x, y = y, z = z, vox_size = vox_size, zmin = zmin)
-  
-  # m <- c(m_set1, m_rumple, m_vox)
-  m <- c(m_set1, m_echo, m_echo2)
-  
-  return(m)
-  
+  if (!missing(ReturnNumber) && !missing(NumberOfReturns)) {
+    out <- native_metric_set(z, zmin, threshold, dz, interval_count, zintervals,
+                             TRUE, ReturnNumber, NumberOfReturns, KeepReturns)
+    if (!is.null(out)) return(out)
+  }
+  c(metrics_set1(z, zmin, threshold, dz, interval_count, zintervals),
+    metrics_echo(ReturnNumber, NumberOfReturns, z, zmin),
+    metrics_echo2(ReturnNumber, KeepReturns, z, zmin))
+}
+
+native_metric_set <- function(z, zmin, threshold, dz, interval_count, zintervals,
+                              include_returns = FALSE, returns = NULL, totals = NULL,
+                              keep = NULL) {
+  if (!native_heights(z, zmin) || !is.null(names(z)) || length(z) > .Machine$integer.max ||
+      !native_height_thresholds(threshold) || !height_scalar(dz) || dz <= 0 ||
+      !native_height_intervals(interval_count) || !is.vector(zintervals, "numeric") ||
+      !length(zintervals) || length(zintervals) >= .Machine$integer.max - 1L ||
+      !all(is.finite(zintervals) & zintervals >= 0) ||
+      is.unsorted(zintervals, strictly = TRUE)) return(NULL)
+
+  if (include_returns) {
+    if (!is.vector(returns, "numeric") || !is.vector(totals, "numeric") ||
+        length(returns) != length(z) || length(totals) != length(z)) return(NULL)
+    if (!is.null(keep)) {
+      if (!is.vector(keep, "numeric") || !length(keep) ||
+          !all(is.finite(keep) & keep >= 1 & keep <= 10)) return(NULL)
+      keep <- sort(keep)
+      keep <- stats::setNames(as.double(keep), paste0("n_return_", keep))
+    }
+  }
+  if (is.null(keep)) keep <- numeric()
+  out <- metric_set_cpp(z, if (is.na(zmin)) NA_real_ else zmin, height_probabilities,
+                        named_height_thresholds(threshold), interval_count, dz,
+                        c(-Inf, zintervals, Inf), interval_metric_names(zintervals),
+                        seq, lad_breaks, returns, totals, keep)
+  if (!is.null(out)) require_lmoments()
+  out
 }
 
 #' @rdname metrics_sets

@@ -68,11 +68,7 @@ metrics_interval <- function(
   if (!is.na(zmin)) z <- z[z > zmin]
   
   k <- length(zintervals)
-  names_vec <- c(
-    paste0("pz_below_", zintervals[1]),
-    if (k != 1L) paste0("pz_", zintervals[-k], "-", zintervals[-1]),
-    paste0("pz_above_", zintervals[k])
-  )
+  names_vec <- interval_metric_names(zintervals)
   if (length(z) == 0L) {
     return(as.list(stats::setNames(numeric(length(names_vec)), names_vec)))
   }
@@ -92,6 +88,13 @@ metrics_interval <- function(
   names(z_prop) <- names_vec
   
   as.list(z_prop)
+}
+
+interval_metric_names <- function(zintervals) {
+  k <- length(zintervals)
+  c(paste0("pz_below_", zintervals[1]),
+    if (k != 1L) paste0("pz_", zintervals[-k], "-", zintervals[-1]),
+    paste0("pz_above_", zintervals[k]))
 }
 
 #' @rdname metrics_interval

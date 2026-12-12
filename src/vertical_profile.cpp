@@ -15,6 +15,23 @@ bool HeightBins::add(double height) {
     return true;
 }
 
+bool HeightBins::add_sorted(Iterator first, Iterator last) {
+    if (first == last) return true;
+    if (*first < *first_ || *(last - 1) > *last_) return false;
+    if (!include_lowest_ &&
+        (right_closed_ ? *first == *first_ : *(last - 1) == *last_)) return false;
+
+    for (std::size_t bin = 0; bin + 1 < counts_.size(); ++bin) {
+        const double edge = first_[bin + 1];
+        const auto end = right_closed_ ? std::upper_bound(first, last, edge)
+                                       : std::lower_bound(first, last, edge);
+        counts_[bin] += end - first;
+        first = end;
+    }
+    counts_.back() += last - first;
+    return true;
+}
+
 std::optional<std::vector<double>> histogram_breaks(const double* breaks, std::size_t size,
     double range, bool right_closed, bool include_lowest) {
     double scale = range;

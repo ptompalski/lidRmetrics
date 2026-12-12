@@ -7,11 +7,14 @@ namespace lidrmetrics {
 
 class HeightBins {
 public:
+    using Iterator = std::vector<double>::const_iterator;
+
     HeightBins(const double* breaks, std::size_t size, bool right_closed, bool include_lowest)
         : first_(breaks), last_(breaks + size - 1), right_closed_(right_closed),
           include_lowest_(include_lowest), counts_(size - 1) {}
 
     bool add(double height);
+    bool add_sorted(Iterator first, Iterator last);
     const std::vector<std::size_t>& counts() const { return counts_; }
 
 private:

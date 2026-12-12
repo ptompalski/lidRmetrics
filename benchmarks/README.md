@@ -27,7 +27,9 @@ an independent echo2 count by actual return number. To reproduce the
 historical Phase 0–3 reports, set `LIDRMETRICS_BENCH_ECHO2=legacy` for the
 builds measured in those reports. This selects the verbatim pinned
 reference, including its historical echo2 category labels. Both runs in a
-timing comparison should use the same reference setting.
+timing comparison should use the same setting when their echo2 behavior
+matches. For comparisons across the echo2 correction, use each build's
+corresponding reference setting.
 
 ## Workloads
 
@@ -71,5 +73,5 @@ argument runs one named workload in a fresh R process.
   to compare the candidate process peaks.
 
 See [BASELINE.md](BASELINE.md) for the Phase 0 run and
-[PHASE1.md](PHASE1.md), [PHASE2.md](PHASE2.md) and [PHASE3.md](PHASE3.md) for native implementation
-results.
+[PHASE1.md](PHASE1.md), [PHASE2.md](PHASE2.md), [PHASE3.md](PHASE3.md)
+and [PHASE4.md](PHASE4.md) for native implementation results.

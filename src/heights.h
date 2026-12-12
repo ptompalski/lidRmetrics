@@ -55,8 +55,13 @@ public:
 
     template <typename Function>
     void for_each(Function visit) const {
+        for_each_retained([&](std::size_t j) { visit(z_[j]); });
+    }
+
+    template <typename Function>
+    void for_each_retained(Function visit) const {
         for (std::size_t j = 0; j < size_; ++j) {
-            if (z_[j] > cutoff_) visit(z_[j]);
+            if (z_[j] > cutoff_) visit(j);
         }
     }
 

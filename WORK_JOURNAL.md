@@ -76,3 +76,25 @@ Append a dated entry after each substantive development session. See AGENTS.md f
 ## 2026-12-12 — Echo2 correction committed
 
 - Recorded the verified correction and its tests, documentation and benchmark reference in the local `dev` commit `Fix echo2 return-number labels`. The staged diff passed `git diff --cached --check`. Verification results are in the preceding entry.
+
+## 2026-12-12 — Phase 4 implementation and initial verification
+
+- Integrated sets 1 and 2 on `dev` at `6599eb0` plus working-tree changes. Each supported set call builds one named list from one retained-height context. Profile bins can reuse the sorted heights. Set 2 counts both return populations in one scan, using the approved actual return labels.
+- Added boundary, fallback, and custom cloud and raster formula tests. Regenerated Rcpp bindings, installed the package with Windows R 4.6.1 and GCC 14.3.0, and passed the full local testthat suite and the standalone core syntax check. The post-correction Phase 3 timing baseline passed all 49 benchmark workloads. The candidate timing and source-package check are pending.
+
+## 2026-12-12 — Phase 4 completion
+
+- Completed the integrated sets on `dev` based on `6599eb0`. The set-level binding shares height sorting and reuses the standalone kernels. R generates breakpoints and keeps its formatting for requested return labels. The standalone composition covers unsupported and numerically sensitive cases. The public API, names, order, types, formulas and previously corrected echo2 counts passed parity checks.
+- Changed `R/RcppExports.R`, `R/height_statistics.R`, `R/metrics_interval.R`, `R/metrics_lad.R`, `R/metrics_sets.R`, `src/RcppExports.cpp`, `src/heights.h`, `src/rcpp_interface.cpp`, `src/returns.h`, `src/vertical_profile.cpp` and `src/vertical_profile.h`. Added `tests/testthat/test-phase4.R`, `benchmarks/PHASE4.md` and `benchmarks/phase4-windows.csv`. Updated `benchmarks/README.md`, `PLAN.md` and this journal.
+- Ran `Rcpp::compileAttributes()`, `R CMD INSTALL --preclean --install-tests`, `R CMD build` and `R CMD check --no-manual` on Windows. The final source check passed 2,045 testthat expectations and ran the examples and vignette with zero check errors or warnings and four existing notes. The portable core passed a C++17 syntax check without R headers. Verified all 20 pinned fixture hashes, matched exported signatures and shortcuts, and passed 3,600 additional seeded set comparisons against Phase 3 with zero observed numerical differences.
+- Ran the full 49-workload benchmark on the original R build, Phase 3 and Phase 4. All passed their reference checks. At 40,000 points, median time went from 4.039 to 2.740 ms for set 1 and from 4.373 to 2.545 ms for set 2 compared with Phase 3. Set 2 allocated 3.51 kB in R, down from 5.86 kB, and the isolated peak working set moved from 446.0 to 436.3 MiB. The full-run catalog median increased. Four focused runs in reversed build order produced overlapping ranges and mixed median changes. Details are in `benchmarks/PHASE4.md`.
+- Hosted cross-platform CI and minimum-R verification remain pending. Phase 5 starts with profiling KDE and rumple once authorized. The rumple threshold behavior still needs separate review before any scientific change.
+
+## 2026-12-12 — Catalog timing follow-up
+
+- Investigated the 1.46 to 2.01 s increase in the full-run catalog median. Ran `Rscript --vanilla benchmarks/benchmark.R full catalog-set2` in four fresh Windows R processes, reversing the original-R/Phase-4 order on the second pair. All four parity preflights passed. Phase 4 medians were 1.168 and 1.146 s, compared with 1.215 and 1.217 s for the original R build. The trial ranges overlapped.
+- Timed the three catalog stages separately in five diagnostic repetitions per build after one warmup. Catalog `pixel_metrics()`, which includes reads, processing and raster assembly, took a median 1.20 of 1.22 s for the original build and 1.13 of 1.14 s for Phase 4. The full-run increase did not recur. Its exact source remains undetermined. Added the results and local raw-run paths to `benchmarks/PHASE4.md`. Changes in this session were limited to that report and this journal.
+
+## 2026-12-12 — Phase 4 commit preparation
+
+- Prepared the Phase 4 implementation, tests, benchmark results and catalog follow-up for one local commit on `dev`. The working-tree diff passed `git diff --check`. Verification results are recorded in the preceding entries.

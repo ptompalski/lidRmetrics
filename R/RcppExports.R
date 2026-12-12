@@ -5,6 +5,10 @@ basic_cpp <- function(z, zmin) {
     .Call(`_lidRmetrics_basic_cpp`, z, zmin)
 }
 
+metric_set_cpp <- function(z, zmin, probabilities, threshold, intervals, dz, breaks, interval_names, sequence, profile_breaks, returns, totals, keep) {
+    .Call(`_lidRmetrics_metric_set_cpp`, z, zmin, probabilities, threshold, intervals, dz, breaks, interval_names, sequence, profile_breaks, returns, totals, keep)
+}
+
 height_statistics_cpp <- function(z, zmin, family, probabilities, threshold, intervals, dz, zmax, sequence) {
     .Call(`_lidRmetrics_height_statistics_cpp`, z, zmin, family, probabilities, threshold, intervals, dz, zmax, sequence)
 }

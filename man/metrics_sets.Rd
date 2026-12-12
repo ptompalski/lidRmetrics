@@ -102,5 +102,7 @@ to conventiently compute most of the metrics commonly used at the same time.
    \code{metrics_HOME()}, \code{metrics_rumple()},  \code{metrics_voxels()}}
 }
 Currently no set includes \code{metrics_texture()}.
+In set 3, rumple uses all input points. Voxels apply \code{zmin} after
+rounding heights, and the remaining components apply it to original heights.
 }
 \keyword{datasets}

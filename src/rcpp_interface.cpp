@@ -18,15 +18,6 @@ double cutoff(double zmin) {
     return std::isnan(zmin) ? -std::numeric_limits<double>::infinity() : zmin;
 }
 
-template <typename Height>
-std::optional<std::size_t> home_index(const Height* z, SEXP intensity, double zmin) {
-    const auto size = static_cast<std::size_t>(XLENGTH(intensity));
-    if (TYPEOF(intensity) == INTSXP) {
-        return lidrmetrics::home(z, INTEGER(intensity), size, cutoff(zmin));
-    }
-    return lidrmetrics::home(z, REAL(intensity), size, cutoff(zmin));
-}
-
 bool strictly_increasing(const Rcpp::NumericVector& axis) {
     return std::adjacent_find(axis.begin(), axis.end(), std::greater_equal<double>()) == axis.end();
 }
@@ -401,9 +392,12 @@ SEXP metric_set_cpp(SEXP z, double zmin, Rcpp::NumericVector probabilities,
                     Rcpp::NumericVector threshold, int intervals, double dz,
                     Rcpp::NumericVector breaks, Rcpp::CharacterVector interval_names,
                     Rcpp::Function sequence, Rcpp::Function profile_breaks,
-                    SEXP returns, SEXP totals, Rcpp::NumericVector keep) {
+                    SEXP returns, SEXP totals, Rcpp::NumericVector keep,
+                    bool prepare_set3 = false) {
     return with_numeric_data(z, [&](const auto* values) -> Rcpp::RObject {
-        lidrmetrics::Heights heights(values, XLENGTH(z), cutoff(zmin));
+        const auto size = static_cast<std::size_t>(XLENGTH(z));
+        std::vector<int> order;
+        lidrmetrics::Heights heights(values, size, cutoff(zmin), prepare_set3 ? &order : nullptr);
         if (!heights.valid()) return R_NilValue;
         std::optional<lidrmetrics::SetReturnCounts> counts;
         if (!Rf_isNull(returns)) {
@@ -414,8 +408,20 @@ SEXP metric_set_cpp(SEXP z, double zmin, Rcpp::NumericVector probabilities,
             });
             if (!counts) return R_NilValue;
         }
-        return set_result(heights, probabilities, threshold, intervals, dz, breaks, interval_names,
-                          sequence, profile_breaks, counts, keep);
+        const auto metrics = set_result(heights, probabilities, threshold, intervals, dz, breaks,
+                                        interval_names, sequence, profile_breaks, counts, keep);
+        if (!prepare_set3 || metrics.isNULL()) return metrics;
+
+        // KDE receives the retained heights in input order, as in the standalone wrapper.
+        Rcpp::RObject retained(z);
+        if (heights.size() != size) {
+            retained = Rf_allocVector(TYPEOF(z), heights.size());
+            with_numeric_data(retained, [&](auto* out) {
+                heights.for_each([&](auto height) { *out++ = height; });
+            });
+        }
+        return Rcpp::List::create(Rcpp::_["metrics"] = metrics, Rcpp::_["heights"] = retained,
+                                  Rcpp::_["order"] = Rcpp::IntegerVector(order.begin(), order.end()));
     });
 }
 
@@ -485,13 +491,17 @@ SEXP lad_cpp(SEXP z, SEXP dz, double extinction, SEXP z0, Rcpp::Function profile
 }
 
 // [[Rcpp::export(rng = false)]]
-SEXP home_cpp(SEXP z, SEXP intensity, double zmin) {
-    const auto index = TYPEOF(z) == INTSXP
-        ? home_index(INTEGER(z), intensity, zmin)
-        : home_index(REAL(z), intensity, zmin);
+SEXP home_cpp(SEXP z, SEXP intensity, double zmin, SEXP order = R_NilValue) {
+    const auto size = static_cast<std::size_t>(XLENGTH(z));
+    const auto index = with_numeric_data(z, [&](const auto* heights) {
+        return with_numeric_data(intensity, [&](const auto* values) {
+            if (Rf_isNull(order)) return lidrmetrics::home(heights, values, size, cutoff(zmin));
+            return lidrmetrics::home_from_order(heights, values, size, INTEGER(order), XLENGTH(order));
+        });
+    });
     if (!index) return R_NilValue;
     // Subsetting a data-frame column returns an unnamed height of its original type.
-    if (*index == static_cast<std::size_t>(XLENGTH(z))) {
+    if (*index == size) {
         return Rcpp::List::create(Rcpp::_["HOME"] = Rcpp::RObject(Rf_allocVector(TYPEOF(z), 0)));
     }
     const Rcpp::RObject height = TYPEOF(z) == INTSXP ? Rcpp::wrap(INTEGER(z)[*index])

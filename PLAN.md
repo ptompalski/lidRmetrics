@@ -1,6 +1,6 @@
 # lidRmetrics — native C++ / Rcpp refactoring plan
 
-Phase 5A is complete on `dev` with local Windows verification. See the [Phase 5A benchmarks](benchmarks/PHASE5A.md), [Phase 4 benchmarks](benchmarks/PHASE4.md), [Phase 3 benchmarks](benchmarks/PHASE3.md), [Phase 2 benchmarks](benchmarks/PHASE2.md), [Phase 1 benchmarks](benchmarks/PHASE1.md) and [Phase 0 baseline](benchmarks/BASELINE.md).
+Phase 5B is complete on `dev` with local Windows verification. See the [Phase 5B benchmarks](benchmarks/PHASE5B.md), [Phase 5A benchmarks](benchmarks/PHASE5A.md), [Phase 4 benchmarks](benchmarks/PHASE4.md), [Phase 3 benchmarks](benchmarks/PHASE3.md), [Phase 2 benchmarks](benchmarks/PHASE2.md), [Phase 1 benchmarks](benchmarks/PHASE1.md) and [Phase 0 baseline](benchmarks/BASELINE.md).
 Baseline: main at aa9f66f957f99b4e938ff874e52936d79e6f3452 (lidRmetrics 0.1.5).
 Development branch: dev. Candidate release: 0.2.0 (subject to compatibility decisions).
 Read AGENTS.md and WORK_JOURNAL.md before starting. Work phase by phase; keep main stable.
@@ -260,12 +260,33 @@ integration as a separate step. [Prototype results](benchmarks/RUMPLE-AREA.md)
 
 #### Phase 5B — Integrate the remaining set 3 components
 
-- [ ] Profile KDE and optimize its overhead where measured. Preserve `stats::density()` behavior and options, including fallback where needed.
-- [ ] Integrate the completed rumple path, HOME, voxels and KDE with the set 2 components. Share filters and intermediate data when their rules match. Preserve output names, types, ordering and shortcuts.
-- [ ] Verify threshold forwarding and test separately approved fixes. Benchmark the integrated set on vector, raster and catalog workflows across point densities and voxel sizes.
+The `c2e7297` package profile measured default KDE wrapper medians of 0.495
+and 0.901 ms at 2,000 and 40,000 points. The corresponding
+`stats::density()` calls took 0.238 and 0.613 ms, and the peak scan took
+about 12 µs. Optimize result assembly while retaining the density estimator.
+
+- [x] Profile KDE and optimize its overhead where measured. Preserve `stats::density()` behavior and options, including fallback where needed.
+- [x] Integrate the completed rumple path, HOME, voxels and KDE with the set 2 components. Share filters and intermediate data when their rules match. Preserve output names, types, ordering and shortcuts.
+- [x] Verify threshold forwarding and test separately approved fixes. Benchmark the integrated set on vector, raster and catalog workflows across point densities and voxel sizes.
 
 Acceptance requires verified set 3 output parity and measured set performance,
 with fallbacks documented for cases outside the native paths.
+
+The set 2 calculation prepares one height sort for the distribution metrics
+and HOME. KDE uses the same retained heights in input order and calls
+`stats::density()` with the original options. Rumple uses all heights and voxels
+filter rounded heights. Wrapper composition covers unsupported set inputs.
+HOME retains its fallback for unsupported intensity or cumulative sums. KDE
+retains legacy reporting for unusual peak counts, non-vector inputs and curves
+with zero detected peaks. The candidate matched 400 seeded KDE and 200 seeded
+set 3 outcomes against Phase 5A.
+
+Both builds passed all 69 benchmark workloads. Focused 40,000-point set 3
+medians improved by about 15% in both pairs. The 2,000-point KDE profile
+median went from 0.518 to 0.332 ms. Catalog timing varied between runs,
+and isolated process peaks differed by at most about 1.2 MiB. Windows
+`R CMD check --no-manual` passed 2,144 expectations and reported zero
+errors and warnings and four existing notes. [Phase 5B results](benchmarks/PHASE5B.md)
 
 ### Phase 6 — Texture
 - [ ] Profile canopy generation vs GLCM; implement native CHM and texture for supported algorithms/options only if equivalence demonstrated.
@@ -311,5 +332,7 @@ Acceptance: separate agreed scope, integration design and measured tests. At aud
   custom combinations and raster outputs. The [Phase 4 report](benchmarks/PHASE4.md)
   records the comparison with both timing baselines and the focused catalog runs.
 - Phase 5A completed the rumple selector and retained lidR's numeric scorer.
-  Phase 5B covers KDE and the rest of set 3 integration. Review rumple
-  threshold propagation separately before changing its outputs.
+  Phase 5B completed the KDE reporting and set 3 integration. Review rumple
+  threshold propagation separately before changing its outputs. Hosted
+  cross-platform CI and minimum-R verification remain pending. The next
+  planned phase is the texture profile in Phase 6.

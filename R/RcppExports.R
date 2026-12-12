@@ -5,8 +5,8 @@ basic_cpp <- function(z, zmin) {
     .Call(`_lidRmetrics_basic_cpp`, z, zmin)
 }
 
-metric_set_cpp <- function(z, zmin, probabilities, threshold, intervals, dz, breaks, interval_names, sequence, profile_breaks, returns, totals, keep) {
-    .Call(`_lidRmetrics_metric_set_cpp`, z, zmin, probabilities, threshold, intervals, dz, breaks, interval_names, sequence, profile_breaks, returns, totals, keep)
+metric_set_cpp <- function(z, zmin, probabilities, threshold, intervals, dz, breaks, interval_names, sequence, profile_breaks, returns, totals, keep, prepare_set3 = FALSE) {
+    .Call(`_lidRmetrics_metric_set_cpp`, z, zmin, probabilities, threshold, intervals, dz, breaks, interval_names, sequence, profile_breaks, returns, totals, keep, prepare_set3)
 }
 
 height_statistics_cpp <- function(z, zmin, family, probabilities, threshold, intervals, dz, zmax, sequence) {
@@ -29,8 +29,8 @@ lad_cpp <- function(z, dz, extinction, z0, profile_breaks) {
     .Call(`_lidRmetrics_lad_cpp`, z, dz, extinction, z0, profile_breaks)
 }
 
-home_cpp <- function(z, intensity, zmin) {
-    .Call(`_lidRmetrics_home_cpp`, z, intensity, zmin)
+home_cpp <- function(z, intensity, zmin, order = NULL) {
+    .Call(`_lidRmetrics_home_cpp`, z, intensity, zmin, order)
 }
 
 rumple_indices_cpp <- function(x, y, z, pixel_size) {

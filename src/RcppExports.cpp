@@ -22,8 +22,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // metric_set_cpp
-SEXP metric_set_cpp(SEXP z, double zmin, Rcpp::NumericVector probabilities, Rcpp::NumericVector threshold, int intervals, double dz, Rcpp::NumericVector breaks, Rcpp::CharacterVector interval_names, Rcpp::Function sequence, Rcpp::Function profile_breaks, SEXP returns, SEXP totals, Rcpp::NumericVector keep);
-RcppExport SEXP _lidRmetrics_metric_set_cpp(SEXP zSEXP, SEXP zminSEXP, SEXP probabilitiesSEXP, SEXP thresholdSEXP, SEXP intervalsSEXP, SEXP dzSEXP, SEXP breaksSEXP, SEXP interval_namesSEXP, SEXP sequenceSEXP, SEXP profile_breaksSEXP, SEXP returnsSEXP, SEXP totalsSEXP, SEXP keepSEXP) {
+SEXP metric_set_cpp(SEXP z, double zmin, Rcpp::NumericVector probabilities, Rcpp::NumericVector threshold, int intervals, double dz, Rcpp::NumericVector breaks, Rcpp::CharacterVector interval_names, Rcpp::Function sequence, Rcpp::Function profile_breaks, SEXP returns, SEXP totals, Rcpp::NumericVector keep, bool prepare_set3);
+RcppExport SEXP _lidRmetrics_metric_set_cpp(SEXP zSEXP, SEXP zminSEXP, SEXP probabilitiesSEXP, SEXP thresholdSEXP, SEXP intervalsSEXP, SEXP dzSEXP, SEXP breaksSEXP, SEXP interval_namesSEXP, SEXP sequenceSEXP, SEXP profile_breaksSEXP, SEXP returnsSEXP, SEXP totalsSEXP, SEXP keepSEXP, SEXP prepare_set3SEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< SEXP >::type z(zSEXP);
@@ -39,7 +39,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< SEXP >::type returns(returnsSEXP);
     Rcpp::traits::input_parameter< SEXP >::type totals(totalsSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type keep(keepSEXP);
-    rcpp_result_gen = Rcpp::wrap(metric_set_cpp(z, zmin, probabilities, threshold, intervals, dz, breaks, interval_names, sequence, profile_breaks, returns, totals, keep));
+    Rcpp::traits::input_parameter< bool >::type prepare_set3(prepare_set3SEXP);
+    rcpp_result_gen = Rcpp::wrap(metric_set_cpp(z, zmin, probabilities, threshold, intervals, dz, breaks, interval_names, sequence, profile_breaks, returns, totals, keep, prepare_set3));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -109,14 +110,15 @@ BEGIN_RCPP
 END_RCPP
 }
 // home_cpp
-SEXP home_cpp(SEXP z, SEXP intensity, double zmin);
-RcppExport SEXP _lidRmetrics_home_cpp(SEXP zSEXP, SEXP intensitySEXP, SEXP zminSEXP) {
+SEXP home_cpp(SEXP z, SEXP intensity, double zmin, SEXP order);
+RcppExport SEXP _lidRmetrics_home_cpp(SEXP zSEXP, SEXP intensitySEXP, SEXP zminSEXP, SEXP orderSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< SEXP >::type z(zSEXP);
     Rcpp::traits::input_parameter< SEXP >::type intensity(intensitySEXP);
     Rcpp::traits::input_parameter< double >::type zmin(zminSEXP);
-    rcpp_result_gen = Rcpp::wrap(home_cpp(z, intensity, zmin));
+    Rcpp::traits::input_parameter< SEXP >::type order(orderSEXP);
+    rcpp_result_gen = Rcpp::wrap(home_cpp(z, intensity, zmin, order));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -152,13 +154,13 @@ END_RCPP
 
 static const R_CallMethodDef CallEntries[] = {
     {"_lidRmetrics_basic_cpp", (DL_FUNC) &_lidRmetrics_basic_cpp, 2},
-    {"_lidRmetrics_metric_set_cpp", (DL_FUNC) &_lidRmetrics_metric_set_cpp, 13},
+    {"_lidRmetrics_metric_set_cpp", (DL_FUNC) &_lidRmetrics_metric_set_cpp, 14},
     {"_lidRmetrics_height_statistics_cpp", (DL_FUNC) &_lidRmetrics_height_statistics_cpp, 9},
     {"_lidRmetrics_echo_cpp", (DL_FUNC) &_lidRmetrics_echo_cpp, 2},
     {"_lidRmetrics_return_counts_cpp", (DL_FUNC) &_lidRmetrics_return_counts_cpp, 1},
     {"_lidRmetrics_interval_cpp", (DL_FUNC) &_lidRmetrics_interval_cpp, 3},
     {"_lidRmetrics_lad_cpp", (DL_FUNC) &_lidRmetrics_lad_cpp, 5},
-    {"_lidRmetrics_home_cpp", (DL_FUNC) &_lidRmetrics_home_cpp, 3},
+    {"_lidRmetrics_home_cpp", (DL_FUNC) &_lidRmetrics_home_cpp, 4},
     {"_lidRmetrics_rumple_indices_cpp", (DL_FUNC) &_lidRmetrics_rumple_indices_cpp, 4},
     {"_lidRmetrics_voxels_cpp", (DL_FUNC) &_lidRmetrics_voxels_cpp, 7},
     {NULL, NULL, 0}

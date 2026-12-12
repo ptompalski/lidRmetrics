@@ -24,12 +24,16 @@
 metrics_HOME <- function(z, i, zmin=NA) {
   if(!is.na(zmin))  assert_is_a_number(zmin)
 
+  out <- native_home(z, i, zmin)
+  if (!is.null(out)) return(out)
+  metrics_HOME_legacy(z, i, zmin)
+}
+
+native_home <- function(z, i, zmin, order = NULL) {
   if (is.vector(z, "numeric") && is.vector(i, "numeric") &&
       length(z) == length(i) && is.vector(zmin) && (is.na(zmin) || is.finite(zmin))) {
-    out <- home_cpp(z, i, if (is.na(zmin)) NA_real_ else zmin)
-    if (!is.null(out)) return(out)
+    home_cpp(z, i, if (is.na(zmin)) NA_real_ else zmin, order)
   }
-  metrics_HOME_legacy(z, i, zmin)
 }
 
 metrics_HOME_legacy <- function(z, i, zmin) {

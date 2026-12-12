@@ -44,13 +44,15 @@ vector_case <- function(metric, points, density, reference, params = list(), suf
 }
 
 pixel_case <- function(metric, las, res, dataset, density = NA_real_, suffix = "",
-                       pixel_size = NULL) {
+                       pixel_size = NULL, vox_size = NULL) {
   force(las)
   force(res)
   force(pixel_size)
+  force(vox_size)
   shortcut <- paste0(".metrics_", metric)
   params <- list(pixel_res = res, zmin = NA, pixel_size = pixel_size)
   if (is.null(pixel_size)) params$pixel_size <- NULL
+  if (!is.null(vox_size)) params$vox_size <- vox_size
   benchmark_case(paste0("pixel-", metric, suffix), "pixel", metric, dataset,
                  lidR::npoints(las), density, params,
                  function(implementation, is_reference) {
@@ -63,13 +65,18 @@ pixel_case <- function(metric, las, res, dataset, density = NA_real_, suffix = "
                        formula[[2L]] <- as.call(c(as.list(formula[[2L]]), list(pixel_size = pixel_size)))
                      }
                    }
+                   if (!is.null(vox_size)) {
+                     formula[[2L]] <- as.call(c(as.list(formula[[2L]]), list(vox_size = vox_size)))
+                   }
                    if (is_reference) formula <- legacy_formula(formula)
                    lidR::pixel_metrics(las, formula, res = res, pkg = "terra")
                  })
 }
 
-catalog_case <- function(points, directory, res, chunk_size, density) {
-  tiles <- file.path(directory, "tiles")
+catalog_case <- function(points, directory, res, chunk_size, density, metric = "set2",
+                         vox_size = NULL, suffix = "") {
+  id <- paste0("catalog-", metric, suffix)
+  tiles <- file.path(directory, id)
   dir.create(tiles)
   groups <- 1L + (points$x >= chunk_size) + 2L * (points$y >= chunk_size)
   for (tile in seq_len(4L)) {
@@ -77,16 +84,19 @@ catalog_case <- function(points, directory, res, chunk_size, density) {
     las <- suppressMessages(metric_las(data))
     lidR::writeLAS(las, file.path(tiles, paste0("tile-", tile, ".laz")))
   }
-  benchmark_case("catalog-set2", "catalog", "set2", "synthetic-4-laz",
-                 length(points$z), density,
-                 list(pixel_res = res, chunk_size = chunk_size, requested_buffer = 0,
-                      wall_to_wall = TRUE, zmin = NA, output = "GeoTIFF-FLT8S"),
+  params <- list(pixel_res = res, chunk_size = chunk_size, requested_buffer = 0,
+                 wall_to_wall = TRUE, zmin = NA, output = "GeoTIFF-FLT8S")
+  if (!is.null(vox_size)) params$vox_size <- vox_size
+  benchmark_case(id, "catalog", metric, "synthetic-4-laz", length(points$z), density, params,
                  function(implementation, is_reference) {
                    catalog <- suppressMessages(lidR::readLAScatalog(
                      tiles, progress = FALSE, chunk_size = chunk_size, chunk_buffer = 0
                    ))
                    lidR::opt_progress(catalog) <- FALSE
-                   formula <- implementation$.metrics_set2
+                   formula <- implementation[[paste0(".metrics_", metric)]]
+                   if (!is.null(vox_size)) {
+                     formula[[2L]] <- as.call(c(as.list(formula[[2L]]), list(vox_size = vox_size)))
+                   }
                    if (is_reference) formula <- legacy_formula(formula)
                    result <- lidR::pixel_metrics(catalog, formula, res = res, pkg = "terra")
                    output <- file.path(directory, if (is_reference) "reference.tif" else "candidate.tif")
@@ -118,7 +128,7 @@ make_cases <- function(mode, directory, reference, selected) {
 
   if (mode == "full") {
     large_metrics <- c("set1", "set2", "percentiles", "dispersion", "Lmoments",
-                       "echo", "echo2", "interval", "lad")
+                       "echo", "echo2", "interval", "lad", "kde")
     if (!is.null(selected)) {
       large_metrics <- large_metrics[paste0("vector-", large_metrics, "-density-100") == selected]
     }
@@ -130,6 +140,24 @@ make_cases <- function(mode, directory, reference, selected) {
     if (is.null(selected) || identical(selected, "vector-dispersion-vci")) {
       cases <- c(cases, list(vector_case("dispersion", vector_points, density, reference,
                                         list(dz = 0.5, zmax = 30), "-vci")))
+    }
+    catalog_parameters <- list(
+      "catalog-set3" = list(density = density, suffix = ""),
+      "catalog-set3-voxel-0.5" = list(density = density, vox_size = 0.5, suffix = "-voxel-0.5"),
+      "catalog-set3-density-25" = list(density = 25, suffix = "-density-25")
+    )
+    if (!is.null(selected)) {
+      catalog_parameters <- catalog_parameters[intersect(selected, names(catalog_parameters))]
+    }
+    for (params in catalog_parameters) {
+      points <- benchmark_points(params$density, side = 80, seed = 8103L)
+      cases <- c(cases, list(do.call(catalog_case, c(list(points, directory, 20, 40),
+                                                  params, list(metric = "set3")))))
+    }
+    if (is.null(selected) || identical(selected, "pixel-set3-density-25")) {
+      dense_las <- suppressMessages(metric_las(benchmark_points(25, side = 40, seed = 8102L)))
+      cases <- c(cases, list(pixel_case("set3", dense_las, 20, "synthetic", 25,
+                                       "-density-25")))
     }
     if (is.null(selected) || grepl("^(vector-(rumple|set3)|pixel-rumple|pixel-set3-.*subcell)", selected)) {
       dense <- benchmark_points(100, side = 20, seed = 8101L)
@@ -154,6 +182,13 @@ make_cases <- function(mode, directory, reference, selected) {
     for (value in c(0.25, 0.5, 2)) {
       cases <- c(cases, list(vector_case("voxels", vector_points, density, reference,
                                         list(vox_size = value), paste0("-voxel-", value))))
+    }
+    for (value in c(0.5, 2)) {
+      suffix <- paste0("-voxel-", value)
+      cases <- c(cases, list(
+        vector_case("set3", vector_points, density, reference, list(vox_size = value), suffix),
+        pixel_case("set3", las, 20, "synthetic", density, suffix, vox_size = value)
+      ))
     }
     for (value in c(0, 2, 5)) {
       cases <- c(cases, list(vector_case("set3", vector_points, density, reference,

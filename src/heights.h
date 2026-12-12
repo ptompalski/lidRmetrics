@@ -7,6 +7,7 @@
 #include <limits>
 #include <optional>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 namespace lidrmetrics {
@@ -32,8 +33,8 @@ struct Basic {
 template <typename T>
 class Heights {
 public:
-    Heights(const T* z, std::size_t size, double cutoff)
-        : z_(z), size_(size), cutoff_(cutoff) {
+    Heights(const T* z, std::size_t size, double cutoff, std::vector<int>* height_order = nullptr)
+        : z_(z), size_(size), cutoff_(cutoff), height_order_(height_order) {
         for (std::size_t j = 0; j < size_; ++j) {
             if (!finite_input(z_[j])) {
                 valid_ = false;
@@ -84,8 +85,23 @@ public:
         if (!sorted_) {
             sorted_.emplace();
             sorted_->reserve(count_);
-            for_each([&](T height) { sorted_->push_back(height); });
-            std::sort(sorted_->begin(), sorted_->end());
+            if (height_order_) {
+                // HOME visits ties in input order, in both directions.
+                std::vector<std::pair<T, int>> points;
+                points.reserve(count_);
+                for_each_retained([&](std::size_t j) {
+                    points.emplace_back(z_[j], static_cast<int>(j));
+                });
+                std::sort(points.begin(), points.end());
+                height_order_->reserve(count_);
+                for (const auto& point : points) {
+                    sorted_->push_back(point.first);
+                    height_order_->push_back(point.second);
+                }
+            } else {
+                for_each([&](T height) { sorted_->push_back(height); });
+                std::sort(sorted_->begin(), sorted_->end());
+            }
         }
         return *sorted_;
     }
@@ -103,6 +119,7 @@ private:
     const T* z_;
     std::size_t size_;
     double cutoff_;
+    std::vector<int>* height_order_;
     bool valid_ = true;
     std::size_t count_ = 0;
     double minimum_ = std::numeric_limits<double>::infinity();
@@ -148,21 +165,10 @@ std::optional<Basic> basic(Heights<T>& heights) {
     return out;
 }
 
-template <typename Height, typename Intensity>
-std::optional<std::size_t> home(const Height* z, const Intensity* intensity,
-                               std::size_t size, double cutoff) {
-    std::vector<std::size_t> order;
-    order.reserve(size);
-    for (std::size_t j = 0; j < size; ++j) {
-        if (!finite_input(z[j]) || !finite_input(intensity[j])) return std::nullopt;
-        if (z[j] > cutoff) order.push_back(j);
-    }
-    if (order.empty()) return size;
-
-    std::sort(order.begin(), order.end(), [&](std::size_t lhs, std::size_t rhs) {
-        if (z[lhs] == z[rhs]) return lhs < rhs;
-        return z[lhs] < z[rhs];
-    });
+template <typename Height, typename Intensity, typename Index>
+std::optional<std::size_t> home_from_order(const Height* z, const Intensity* intensity,
+    std::size_t size, const Index* order, std::size_t retained) {
+    if (retained == 0) return size;
     const auto valid_sum = [](long double sum) {
         if constexpr (std::is_integral_v<Intensity>) {
             constexpr auto limit = std::numeric_limits<Intensity>::max();
@@ -172,8 +178,9 @@ std::optional<std::size_t> home(const Height* z, const Intensity* intensity,
     };
 
     long double sum = 0;
-    std::vector<double> ascending(order.size());
-    for (std::size_t j = 0; j < order.size(); ++j) {
+    std::vector<double> ascending(retained);
+    for (std::size_t j = 0; j < retained; ++j) {
+        if (!finite_input(intensity[order[j]])) return std::nullopt;
         sum += intensity[order[j]];
         if (!valid_sum(sum)) return std::nullopt;
         ascending[j] = static_cast<double>(sum);
@@ -183,7 +190,7 @@ std::optional<std::size_t> home(const Height* z, const Intensity* intensity,
     std::size_t best = size;
     double best_delta = std::numeric_limits<double>::infinity();
     // Visit heights in descending order and each tied group in input order.
-    for (std::size_t end = order.size(); end > 0;) {
+    for (std::size_t end = retained; end > 0;) {
         std::size_t begin = end - 1;
         while (begin > 0 && z[order[begin - 1]] == z[order[end - 1]]) --begin;
         for (std::size_t j = begin; j < end; ++j) {
@@ -200,6 +207,22 @@ std::optional<std::size_t> home(const Height* z, const Intensity* intensity,
     }
     if (best == size) return std::nullopt;
     return best;
+}
+
+template <typename Height, typename Intensity>
+std::optional<std::size_t> home(const Height* z, const Intensity* intensity,
+                               std::size_t size, double cutoff) {
+    std::vector<std::size_t> order;
+    order.reserve(size);
+    for (std::size_t j = 0; j < size; ++j) {
+        if (!finite_input(z[j]) || !finite_input(intensity[j])) return std::nullopt;
+        if (z[j] > cutoff) order.push_back(j);
+    }
+    std::sort(order.begin(), order.end(), [&](std::size_t lhs, std::size_t rhs) {
+        if (z[lhs] == z[rhs]) return lhs < rhs;
+        return z[lhs] < z[rhs];
+    });
+    return home_from_order(z, intensity, size, order.data(), order.size());
 }
 
 } // namespace lidrmetrics

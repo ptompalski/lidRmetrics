@@ -33,8 +33,42 @@ metrics_kde <- function(z, bw=2, zmin=NA, npeaks=4, ...) {
   assert_is_a_number(bw)
   assert_is_a_number(npeaks)
   if(!is.na(zmin))  assert_is_a_number(zmin)
-  
-  
+
+  estimate <- function(heights) stats::density(heights, bw = bw, ...)
+  if (!is.vector(z, "numeric") || !height_scalar(npeaks) || npeaks < 1L ||
+      npeaks > .Machine$integer.max || npeaks != floor(npeaks)) {
+    return(kde_legacy(z, zmin, npeaks, estimate))
+  }
+  if (!is.na(zmin)) z <- z[z > zmin]
+  kde_result(z, npeaks, estimate)
+}
+
+kde_result <- function(z, npeaks = 4L, estimate = function(heights) stats::density(heights, bw = 2)) {
+  count <- NA_integer_
+  elevation <- value <- rep(NA_real_, npeaks)
+  difference <- rep(NA_real_, npeaks - 1L)
+  if (length(z) > 2L) {
+    d <- estimate(z)
+    peaks <- density_peak_indices(d)
+    count <- length(peaks)
+    if (!count) return(kde_legacy(z, NA, npeaks, function(heights) d))
+    if (count > npeaks) {
+      peaks <- peaks[order(d$y[peaks], decreasing = TRUE)[seq_len(npeaks)]]
+    }
+    peaks <- peaks[order(d$x[peaks], decreasing = TRUE)]
+    reported <- seq_along(peaks)
+    elevation[reported] <- d$x[peaks]
+    value[reported] <- d$y[peaks]
+    difference[seq_len(length(peaks) - 1L)] <- abs(diff(d$x[peaks]))
+  }
+
+  peak_names <- paste0("kde_peak", seq_len(npeaks))
+  names <- c("kde_peaks_count", paste0(peak_names, "_elev"), paste0(peak_names, "_value"),
+             if (npeaks > 1L) paste0(peak_names[-npeaks], "_diff"))
+  stats::setNames(c(list(count), as.list(c(elevation, value, difference))), names)
+}
+
+kde_legacy <- function(z, zmin, npeaks, estimate) {
   calc_diff <- ifelse(npeaks >= 2, T, F)
   
   
@@ -63,9 +97,9 @@ metrics_kde <- function(z, bw=2, zmin=NA, npeaks=4, ...) {
   
   if (length(z) > 2) {
     
-    d <- stats::density(z, bw=bw, ...)
+    d <- estimate(z)
     
-    peaks <- lidRmetrics:::get_peaks(d = d)  
+    peaks <- get_peaks(d)
     
     # peaks <- peaks[order(peaks$x, decreasing = T),]
     
@@ -143,12 +177,14 @@ metrics_kde <- function(z, bw=2, zmin=NA, npeaks=4, ...) {
 
 
 
+density_peak_indices <- function(d) {
+  # https://stackoverflow.com/questions/58785930/r-find-maximum-of-density-plot
+  which(diff(sign(diff(d$y))) < 0) + 1L
+}
+
 get_peaks <- function(d) {
-  
-  i <- which(diff(sign(diff(d$y))) < 0) + 1 #https://stackoverflow.com/questions/58785930/r-find-maximum-of-density-plot
-  
+  i <- density_peak_indices(d)
   data.frame(x = d$x[i], y = d$y[i])
-  
 }
 
 

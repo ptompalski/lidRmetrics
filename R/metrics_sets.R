@@ -13,6 +13,8 @@
 #'    \code{metrics_HOME()}, \code{metrics_rumple()},  \code{metrics_voxels()}}
 #' }
 #' Currently no set includes \code{metrics_texture()}.
+#' In set 3, rumple uses all input points. Voxels apply \code{zmin} after
+#' rounding heights, and the remaining components apply it to original heights.
 #' 
 #' 
 #' @inheritParams metrics_echo
@@ -73,14 +75,20 @@ metrics_set2  <- function(z,
                              TRUE, ReturnNumber, NumberOfReturns, KeepReturns)
     if (!is.null(out)) return(out)
   }
+  metric_set2_components(z, ReturnNumber, NumberOfReturns, zmin, threshold, dz,
+                         interval_count, zintervals, KeepReturns)
+}
+
+metric_set2_components <- function(z, returns, totals, zmin, threshold, dz,
+                                   interval_count, zintervals, keep) {
   c(metrics_set1(z, zmin, threshold, dz, interval_count, zintervals),
-    metrics_echo(ReturnNumber, NumberOfReturns, z, zmin),
-    metrics_echo2(ReturnNumber, KeepReturns, z, zmin))
+    metrics_echo(returns, totals, z, zmin),
+    metrics_echo2(returns, keep, z, zmin))
 }
 
 native_metric_set <- function(z, zmin, threshold, dz, interval_count, zintervals,
                               include_returns = FALSE, returns = NULL, totals = NULL,
-                              keep = NULL) {
+                              keep = NULL, prepare_set3 = FALSE) {
   if (!native_heights(z, zmin) || !is.null(names(z)) || length(z) > .Machine$integer.max ||
       !native_height_thresholds(threshold) || !height_scalar(dz) || dz <= 0 ||
       !native_height_intervals(interval_count) || !is.vector(zintervals, "numeric") ||
@@ -102,7 +110,7 @@ native_metric_set <- function(z, zmin, threshold, dz, interval_count, zintervals
   out <- metric_set_cpp(z, if (is.na(zmin)) NA_real_ else zmin, height_probabilities,
                         named_height_thresholds(threshold), interval_count, dz,
                         c(-Inf, zintervals, Inf), interval_metric_names(zintervals),
-                        seq, lad_breaks, returns, totals, keep)
+                        seq, lad_breaks, returns, totals, keep, prepare_set3)
   if (!is.null(out)) require_lmoments()
   out
 }
@@ -127,22 +135,24 @@ metrics_set3  <- function(x, y, z, i,
                          pixel_size=1,
                          vox_size=1,
                          KeepReturns = c(1, 2, 3, 4)) {
-  
-  m_set1    <- metrics_set1(z = z, zmin = zmin, threshold = threshold, dz = dz, interval_count = interval_count, zintervals = zintervals)
-  
-  m_echo    <- metrics_echo(ReturnNumber = ReturnNumber, NumberOfReturns = NumberOfReturns, z = z, zmin = zmin)
-  m_echo2   <- metrics_echo2(ReturnNumber = ReturnNumber, KeepReturns = KeepReturns, z=z, zmin=zmin)
-  
-  m_rumple  <- metrics_rumple(x = x, y = y, z = z, pixel_size = pixel_size)
-  m_vox     <- metrics_voxels(x = x, y = y, z = z, vox_size = vox_size, zmin = zmin)
-  m_kde     <- metrics_kde(z = z, zmin = zmin)
-  m_HOME    <- metrics_HOME(z = z, i = i, zmin = zmin)
-  #m_tex     <- metrics_texture(x = x, y = y, z = z, pixel_size = pixel_size, zmin = zmin)
-  
-  m <- c(m_set1, m_echo, m_echo2, m_rumple, m_vox, m_kde, m_HOME)
-  
-  return(m)
-  
+
+  prepared <- if (!missing(ReturnNumber) && !missing(NumberOfReturns)) {
+    native_metric_set(z, zmin, threshold, dz, interval_count, zintervals,
+                      TRUE, ReturnNumber, NumberOfReturns, KeepReturns, prepare_set3 = TRUE)
+  }
+  m_set2 <- if (is.null(prepared)) {
+    metric_set2_components(z, ReturnNumber, NumberOfReturns, zmin, threshold, dz,
+                           interval_count, zintervals, KeepReturns)
+  } else {
+    prepared$metrics
+  }
+
+  m_rumple <- metrics_rumple(x, y, z, pixel_size)
+  m_vox <- metrics_voxels(x, y, z, vox_size, zmin)
+  m_kde <- if (is.null(prepared)) metrics_kde(z, zmin = zmin) else kde_result(prepared$heights)
+  m_HOME <- if (!is.null(prepared)) native_home(z, i, zmin, prepared$order)
+  if (is.null(m_HOME)) m_HOME <- metrics_HOME(z, i, zmin)
+  c(m_set2, m_rumple, m_vox, m_kde, m_HOME)
 }
 
 #' @rdname metrics_sets

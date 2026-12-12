@@ -33,6 +33,10 @@ home_cpp <- function(z, intensity, zmin) {
     .Call(`_lidRmetrics_home_cpp`, z, intensity, zmin)
 }
 
+rumple_indices_cpp <- function(x, y, z, pixel_size) {
+    .Call(`_lidRmetrics_rumple_indices_cpp`, x, y, z, pixel_size)
+}
+
 voxels_cpp <- function(x, y, z, vox_size, zmin, axis, histogram) {
     .Call(`_lidRmetrics_voxels_cpp`, x, y, z, vox_size, zmin, axis, histogram)
 }

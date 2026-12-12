@@ -2,6 +2,7 @@
 #include <functional>
 #include "height_distribution.h"
 #include "returns.h"
+#include "rumple.h"
 #include "vertical_profile.h"
 #include "voxels.h"
 
@@ -496,6 +497,19 @@ SEXP home_cpp(SEXP z, SEXP intensity, double zmin) {
     const Rcpp::RObject height = TYPEOF(z) == INTSXP ? Rcpp::wrap(INTEGER(z)[*index])
                                                     : Rcpp::wrap(REAL(z)[*index]);
     return Rcpp::List::create(Rcpp::_["HOME"] = height);
+}
+
+// [[Rcpp::export(rng = false)]]
+SEXP rumple_indices_cpp(SEXP x, SEXP y, SEXP z, double pixel_size) {
+    if (TYPEOF(x) != REALSXP || TYPEOF(y) != REALSXP || TYPEOF(z) != REALSXP ||
+        XLENGTH(x) != XLENGTH(z) || XLENGTH(y) != XLENGTH(z)) return R_NilValue;
+
+    const auto indices = lidrmetrics::rumple_indices(REAL(x), REAL(y), REAL(z),
+                                                     XLENGTH(z), pixel_size);
+    if (!indices) return R_NilValue;
+    Rcpp::IntegerVector selected(Rcpp::no_init(indices->size()));
+    std::transform(indices->begin(), indices->end(), selected.begin(), [](int i) { return i + 1; });
+    return selected;
 }
 
 // [[Rcpp::export(rng = false)]]

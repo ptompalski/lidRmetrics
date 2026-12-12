@@ -120,6 +120,19 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rumple_indices_cpp
+SEXP rumple_indices_cpp(SEXP x, SEXP y, SEXP z, double pixel_size);
+RcppExport SEXP _lidRmetrics_rumple_indices_cpp(SEXP xSEXP, SEXP ySEXP, SEXP zSEXP, SEXP pixel_sizeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type y(ySEXP);
+    Rcpp::traits::input_parameter< SEXP >::type z(zSEXP);
+    Rcpp::traits::input_parameter< double >::type pixel_size(pixel_sizeSEXP);
+    rcpp_result_gen = Rcpp::wrap(rumple_indices_cpp(x, y, z, pixel_size));
+    return rcpp_result_gen;
+END_RCPP
+}
 // voxels_cpp
 SEXP voxels_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector z, double vox_size, double zmin, Rcpp::Function axis, Rcpp::Function histogram);
 RcppExport SEXP _lidRmetrics_voxels_cpp(SEXP xSEXP, SEXP ySEXP, SEXP zSEXP, SEXP vox_sizeSEXP, SEXP zminSEXP, SEXP axisSEXP, SEXP histogramSEXP) {
@@ -146,6 +159,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_lidRmetrics_interval_cpp", (DL_FUNC) &_lidRmetrics_interval_cpp, 3},
     {"_lidRmetrics_lad_cpp", (DL_FUNC) &_lidRmetrics_lad_cpp, 5},
     {"_lidRmetrics_home_cpp", (DL_FUNC) &_lidRmetrics_home_cpp, 3},
+    {"_lidRmetrics_rumple_indices_cpp", (DL_FUNC) &_lidRmetrics_rumple_indices_cpp, 4},
     {"_lidRmetrics_voxels_cpp", (DL_FUNC) &_lidRmetrics_voxels_cpp, 7},
     {NULL, NULL, 0}
 };

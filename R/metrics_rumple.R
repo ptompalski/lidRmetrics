@@ -24,40 +24,32 @@
 
 
 metrics_rumple <- function(x, y, z, pixel_size, zmin=NA) {
-  
-  #check user inputs
-  if(!is.na(zmin))  assert_is_a_number(zmin)
+  if (!is.na(zmin)) assert_is_a_number(zmin)
   assert_all_are_positive(pixel_size)
-  
+
   if (!is.na(zmin)) {
-    filt<- z>zmin
+    filt <- z > zmin
     x <- x[filt]
     y <- y[filt]
     z <- z[filt]
   }
-  
-  r <- NA_real_
-  
-  if (length(z) > 2) {
-    
-    D <-  data.table::data.table(X=x, Y=y, Z=z)
-    
-    # if (!is.na(zmin)) D <- D[Z > zmin]#z <- z[z>zmin]
-    
-    if(nrow(D)>0) {
-      
-      D <- LAS(D, header = rlas::header_create(D), check=F)
-      
-      D <- lidR::decimate_points(D, lidR::highest(pixel_size))
-      
-      r <- lidR::rumple_index(x = D$X, y = D$Y, z = D$Z)
-      
+  if (length(z) <= 2L) return(list(rumple = NA_real_))
+
+  # Older lidR versions retain their own highest() and raster layout behavior.
+  if (height_scalar(pixel_size) &&
+      is.null(attributes(x)) && is.null(attributes(y)) && is.null(attributes(z)) &&
+      utils::compareVersion(getNamespaceVersion("lidR"), "4.3.3") >= 0L) {
+    selected <- rumple_indices_cpp(x, y, z, pixel_size)
+    if (!is.null(selected)) {
+      return(list(rumple = lidR::rumple_index(x[selected], y[selected], z[selected])))
     }
-    
-    
-    
   }
-  return(list(rumple=r))
+
+  data <- data.table::data.table(X = x, Y = y, Z = z)
+  if (!nrow(data)) return(list(rumple = NA_real_))
+  las <- lidR::LAS(data, header = rlas::header_create(data), check = FALSE)
+  top <- lidR::decimate_points(las, lidR::highest(pixel_size))
+  list(rumple = lidR::rumple_index(x = top$X, y = top$Y, z = top$Z))
 }
 
 

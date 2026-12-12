@@ -1,6 +1,6 @@
 # lidRmetrics — native C++ / Rcpp refactoring plan
 
-Phase 4 is complete on `dev` with local Windows verification. See the [Phase 4 benchmarks](benchmarks/PHASE4.md), [Phase 3 benchmarks](benchmarks/PHASE3.md), [Phase 2 benchmarks](benchmarks/PHASE2.md), [Phase 1 benchmarks](benchmarks/PHASE1.md) and [Phase 0 baseline](benchmarks/BASELINE.md).
+Phase 5A is complete on `dev` with local Windows verification. See the [Phase 5A benchmarks](benchmarks/PHASE5A.md), [Phase 4 benchmarks](benchmarks/PHASE4.md), [Phase 3 benchmarks](benchmarks/PHASE3.md), [Phase 2 benchmarks](benchmarks/PHASE2.md), [Phase 1 benchmarks](benchmarks/PHASE1.md) and [Phase 0 baseline](benchmarks/BASELINE.md).
 Baseline: main at aa9f66f957f99b4e938ff874e52936d79e6f3452 (lidRmetrics 0.1.5).
 Development branch: dev. Candidate release: 0.2.0 (subject to compatibility decisions).
 Read AGENTS.md and WORK_JOURNAL.md before starting. Work phase by phase; keep main stable.
@@ -34,7 +34,7 @@ Source: R/metrics_*.R and R/utils.R, R/utils_assert.R, DESCRIPTION, README.md an
 | HOME | Data frame, two sorts and cumulative sums | Stable height/intensity sort once; reproduce two inclusive sums and descending tie selection; reuse order where valid |
 | kde | stats::density(), peak detection, sorting | First profile existing compiled implementation; native density grid/kernel/peak selection only if equivalent; retain fallback for unsupported options |
 | voxels / lefsky / voxstructure | Dense Cartesian voxel grid, multiple joins and group operations | Sparse integer voxel occupancy, per-column tops, analytical gap counts and occupancy histogram |
-| rumple | LAS object and header per pixel, decimation and triangulation | Select highest actual XYZ per subcell directly, match grid origin/ties and triangulation/area convention |
+| rumple | LAS table and header per cell, highest-point decimation, and point-based Delaunay scoring | Select the same highest XYZ points in one C++ pass. Reuse the existing triangulator first and profile triangle-area calculation separately |
 | texture | LAS creation, CHM interpolation, GLCM | Initially retain fallback; native CHM/GLCM for supported algorithm/options only after parity testing |
 
 Metric sets repeat validation, height filtering, basic statistics, sorting and list concatenation. Replace independent calls with a per-call computation context while preserving individual functions and custom combinations. Do not share histograms if bin rules differ. Keep original point ordering available for tie-sensitive algorithms. LAD, entropy and voxel histograms are not necessarily interchangeable.
@@ -206,9 +206,55 @@ post-correction Phase 3 build at `6599eb0`. The focused catalog runs gave
 overlapping timing ranges. Hosted CI and minimum-R verification remain pending.
 
 ### Phase 5 — Complete set3
-- [ ] Optimize KDE (preserve stats::density behaviour/options or fall back), rumple (exact decimation and triangulation), integrate HOME and voxels.
-- [ ] Verify threshold propagation and any approved bug fixes; benchmark point densities and voxel sizes.
-Acceptance: all set3 outputs supported and verified, with transparent fallback if native equivalent not yet implemented.
+
+#### Phase 5A — Port rumple to C++
+
+`metrics_rumple()` in Phase 4 built a temporary LAS with a header, selected the
+highest original XYZ point in each subcell, and passed the retained points to
+`lidR::rumple_index()`. The numeric method triangulates in XY and divides
+the sum of 3D triangle areas by the sum of projected triangle areas. Raster
+rumple uses a different area algorithm. [lidR numeric and raster methods](https://rdrr.io/cran/lidR/src/R/metrics_stdmetrics.R)
+
+A preliminary Phase 4 profile on Megaplot at 20 m with 1 m subcells measured
+standalone rumple at 651 ms, KDE at 103 ms, voxels at 78 ms, and HOME at 23 ms.
+These are separate raster benchmarks. On a synthetic 20 m plot with 40,000
+points and 1 m subcells, LAS construction, decimation and the rumple score
+on the retained points took 2.27, 1.67 and 2.31 ms, respectively. At 0.25 m,
+the score alone took 28.10 ms as the retained count grew from 400 to 6,384.
+[Workload and measurement details](WORK_JOURNAL.md)
+
+- [x] Profile LAS construction, highest-point selection, XY triangulation and area accumulation separately. Measure the standalone call and the contribution in `pixel_metrics()` and set 3 at different densities and subcell sizes.
+- [x] Select the same highest original XYZ point per occupied subcell in one C++ pass after determining the retained extent. Preserve the grid origin, edge assignment, tie rule and selected-point order. Use compact storage when there are at most as many cells as input points and sparse storage otherwise.
+- [x] Reuse the current numeric triangulation and scoring path. Profiling found a negligible XYZ matrix construction cost and the highest cost in triangulation at fine subcells. Retain the Qhull options, triangle connectivity and area routine.
+- [x] Compare retained point indices and final results with the pinned reference. Cover grid boundaries, projected offsets, decimal subcell sizes, equal maxima, ties in triangulation, gaps, and duplicate, collinear or insufficient points. Verify standalone filtering, warnings, missing results and formula shortcuts. Preserve the current set 3 rumple cutoff behavior pending separate approval.
+- [x] Benchmark equivalent results in vector and real raster calls and record wall time, R allocation and process memory. Retain the existing path for cases where the native implementation cannot reproduce the reference behavior.
+
+Acceptance requires a C++ point-selection path with equivalent rumple results,
+a documented scoring path, and measured performance across the tested scales.
+
+The selector keeps the first maximum per
+cell and returns indices in input order. It derives the effective resolution
+from the aligned extent, which matters for decimal steps and projected
+coordinates. Finite double vectors use the native selector on lidR 4.3.3
+and later. The original LAS workflow covers other inputs and older lidR
+releases. The numeric scorer is shared with the Phase 4 reference.
+
+All 60 benchmark workloads passed. At 1 m subcells, median rumple time
+fell from 7.12 to 2.58 ms for 40,000 points and from 748 to 372 ms on
+Megaplot. The 0.25 m Megaplot raster allocated 24.92 MB less in R, and
+its median isolated peak working set increased from 498.41 to 506.86 MiB.
+Windows `R CMD check --no-manual` ran 2,092 passing expectations and
+reported zero errors and warnings and four existing notes.
+[Full profile and paired benchmark results](benchmarks/PHASE5A.md)
+
+#### Phase 5B — Integrate the remaining set 3 components
+
+- [ ] Profile KDE and optimize its overhead where measured. Preserve `stats::density()` behavior and options, including fallback where needed.
+- [ ] Integrate the completed rumple path, HOME, voxels and KDE with the set 2 components. Share filters and intermediate data when their rules match. Preserve output names, types, ordering and shortcuts.
+- [ ] Verify threshold forwarding and test separately approved fixes. Benchmark the integrated set on vector, raster and catalog workflows across point densities and voxel sizes.
+
+Acceptance requires verified set 3 output parity and measured set performance,
+with fallbacks documented for cases outside the native paths.
 
 ### Phase 6 — Texture
 - [ ] Profile canopy generation vs GLCM; implement native CHM and texture for supported algorithms/options only if equivalence demonstrated.
@@ -253,5 +299,6 @@ Acceptance: separate agreed scope, integration design and measured tests. At aud
 - Phase 4 integrated sets 1 and 2 and verified their public signatures,
   custom combinations and raster outputs. The [Phase 4 report](benchmarks/PHASE4.md)
   records the comparison with both timing baselines and the focused catalog runs.
-- Phase 5 covers set 3, starting with profiling KDE and rumple. Review
-  rumple threshold propagation separately before changing its outputs.
+- Phase 5A completed the rumple selector and retained lidR's numeric scorer.
+  Phase 5B covers KDE and the rest of set 3 integration. Review rumple
+  threshold propagation separately before changing its outputs.

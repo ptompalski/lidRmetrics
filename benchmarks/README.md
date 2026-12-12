@@ -14,6 +14,9 @@ Rscript --vanilla benchmarks/benchmark.R full vector-voxels-voxel-0.25
 Rscript --vanilla benchmarks/benchmark.R full vector-voxels-voxel-0.25 --peak-only
 Rscript --vanilla benchmarks/benchmark.R full vector-set1-density-100 --peak-only
 Rscript --vanilla benchmarks/benchmark.R full vector-set2-density-100 --peak-only
+Rscript --vanilla benchmarks/benchmark.R full vector-rumple-density-100 --peak-only
+Rscript --vanilla benchmarks/benchmark.R full pixel-rumple-megaplot-subcell-0.25 --peak-only
+Rscript --vanilla benchmarks/rumple-profile.R
 ```
 
 Set `LIDRMETRICS_BENCH_REVISION` to the installed source commit and
@@ -38,6 +41,13 @@ corresponding reference setting.
 | Vector | One installed `metrics_*()` call on prepared input vectors, including argument dispatch and result allocation. Smoke covers basic, HOME, voxels and sets 1–3. Full covers the other individual metrics and one-factor density, cutoff, and voxel-size sweeps. It includes 40,000-point runs for sets 1–3, percentiles, dispersion, L-moments, echo, echo2, interval and LAD, plus a dispersion run with VCI enabled. |
 | Pixel | `lidR::pixel_metrics()` on a preloaded cloud, including grouping and raster creation. Smoke covers sets 2 and 3 at 20 m. Full also varies resolution and runs sets 1–3 on the lidR-distributed `Megaplot.laz`. |
 | Catalog | Open a catalog of four generated LAZ files, read/decompress points through 40 m chunks, calculate set 2 at 20 m, merge, and write a 64-bit floating-point GeoTIFF. lidR 4.3.3 uses a 2 m buffer in wall-to-wall mode. Input generation/compression is setup. Each repetition overwrites the same destination. The OS disk cache is warm. |
+
+Full mode compares rumple and set 3 at 1 m and 0.25 m subcell sizes on
+synthetic vectors and on 20 m rasters. The separate rumple profile uses the
+installed Phase 5A package. It times LAS construction, lidR decimation,
+native selection, coordinate copying, XY triangulation, area calculation,
+and the public scorer. The profile verifies the selected XYZ coordinates
+and score and writes 15-trial summaries beneath `benchmarks/results/`.
 
 Synthetic inputs have fixed seeds, a ground layer and three vegetation
 layers. Smoke uses 5 points/m² and full varies one parameter at a time.
@@ -73,5 +83,5 @@ argument runs one named workload in a fresh R process.
   to compare the candidate process peaks.
 
 See [BASELINE.md](BASELINE.md) for the Phase 0 run and
-[PHASE1.md](PHASE1.md), [PHASE2.md](PHASE2.md), [PHASE3.md](PHASE3.md)
-and [PHASE4.md](PHASE4.md) for native implementation results.
+[PHASE1.md](PHASE1.md), [PHASE2.md](PHASE2.md), [PHASE3.md](PHASE3.md),
+[PHASE4.md](PHASE4.md) and [PHASE5A.md](PHASE5A.md) for native implementation results.

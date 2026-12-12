@@ -43,14 +43,26 @@ vector_case <- function(metric, points, density, reference, params = list(), suf
                  function(implementation, is_reference) do.call(implementation[[name]], args))
 }
 
-pixel_case <- function(metric, las, res, dataset, density = NA_real_, suffix = "") {
+pixel_case <- function(metric, las, res, dataset, density = NA_real_, suffix = "",
+                       pixel_size = NULL) {
   force(las)
   force(res)
+  force(pixel_size)
   shortcut <- paste0(".metrics_", metric)
+  params <- list(pixel_res = res, zmin = NA, pixel_size = pixel_size)
+  if (is.null(pixel_size)) params$pixel_size <- NULL
   benchmark_case(paste0("pixel-", metric, suffix), "pixel", metric, dataset,
-                 lidR::npoints(las), density, list(pixel_res = res, zmin = NA),
+                 lidR::npoints(las), density, params,
                  function(implementation, is_reference) {
                    formula <- implementation[[shortcut]]
+                   if (!is.null(pixel_size)) {
+                     if (metric == "rumple") {
+                       # The rumple shortcut already supplies its fourth argument.
+                       formula[[2L]][[5L]] <- pixel_size
+                     } else {
+                       formula[[2L]] <- as.call(c(as.list(formula[[2L]]), list(pixel_size = pixel_size)))
+                     }
+                   }
                    if (is_reference) formula <- legacy_formula(formula)
                    lidR::pixel_metrics(las, formula, res = res, pkg = "terra")
                  })
@@ -119,6 +131,19 @@ make_cases <- function(mode, directory, reference, selected) {
       cases <- c(cases, list(vector_case("dispersion", vector_points, density, reference,
                                         list(dz = 0.5, zmax = 30), "-vci")))
     }
+    if (is.null(selected) || grepl("^(vector-(rumple|set3)|pixel-rumple|pixel-set3-.*subcell)", selected)) {
+      dense <- benchmark_points(100, side = 20, seed = 8101L)
+      cases <- c(cases, list(
+        vector_case("rumple", vector_points, density, reference, list(pixel_size = 0.25), "-subcell-0.25"),
+        vector_case("rumple", dense, 100, reference, suffix = "-density-100"),
+        vector_case("rumple", dense, 100, reference, list(pixel_size = 0.25), "-density-100-subcell-0.25"),
+        vector_case("set3", vector_points, density, reference, list(pixel_size = 0.25), "-subcell-0.25"),
+        vector_case("set3", dense, 100, reference, list(pixel_size = 0.25), "-density-100-subcell-0.25"),
+        pixel_case("rumple", las, 20, "synthetic", density, pixel_size = 1),
+        pixel_case("rumple", las, 20, "synthetic", density, "-subcell-0.25", 0.25),
+        pixel_case("set3", las, 20, "synthetic", density, "-subcell-0.25", 0.25)
+      ))
+    }
     for (value in c(1, 10, 25, 50, 100)) {
       id <- paste0("-density-", value)
       if (is.null(selected) || identical(selected, paste0("vector-set3", id))) {
@@ -138,13 +163,16 @@ make_cases <- function(mode, directory, reference, selected) {
       cases <- c(cases, list(pixel_case("set3", las, value, "synthetic", density,
                                        paste0("-res-", value))))
     }
-    if (is.null(selected) || grepl("-megaplot$", selected)) {
+    if (is.null(selected) || grepl("-megaplot($|-subcell-)", selected)) {
       path <- system.file("extdata", "Megaplot.laz", package = "lidR", mustWork = TRUE)
       megaplot <- lidR::readLAS(path)
       cases <- c(cases, list(
         pixel_case("set1", megaplot, 20, "lidR-Megaplot.laz", suffix = "-megaplot"),
         pixel_case("set2", megaplot, 20, "lidR-Megaplot.laz", suffix = "-megaplot"),
-        pixel_case("set3", megaplot, 20, "lidR-Megaplot.laz", suffix = "-megaplot")
+        pixel_case("set3", megaplot, 20, "lidR-Megaplot.laz", suffix = "-megaplot"),
+        pixel_case("rumple", megaplot, 20, "lidR-Megaplot.laz", suffix = "-megaplot", pixel_size = 1),
+        pixel_case("rumple", megaplot, 20, "lidR-Megaplot.laz", suffix = "-megaplot-subcell-0.25", pixel_size = 0.25),
+        pixel_case("set3", megaplot, 20, "lidR-Megaplot.laz", suffix = "-megaplot-subcell-0.25", pixel_size = 0.25)
       ))
     }
   }

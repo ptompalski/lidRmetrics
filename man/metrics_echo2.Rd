@@ -16,11 +16,8 @@ metrics_echo2(ReturnNumber, KeepReturns = c(1, 2, 3, 4), z = NULL, zmin = NA)
 \arguments{
 \item{ReturnNumber}{return number}
 
-\item{KeepReturns}{numeric. Return numbers to include. 
-Allows to either limit the output to particular return numbers of interest (e.g. c(1, 3)), 
-or extend the output to always include the same return numbers (useful when processing multiple datasets with 
-different return numbers). See examples.
-Default c(1,2,3,4) - return numbers 1 - 4 are included.}
+\item{KeepReturns}{Numeric positions to include, default \code{1:4}.
+Use \code{NULL} to report all observed categories.}
 
 \item{z}{Z coordinate of the point cloud (point heights)}
 
@@ -32,6 +29,12 @@ A list. Number of points by each return number.
 \description{
 Calculates the number of points by each return number.
 }
+\details{
+The historical output uses positions in the sorted observed
+categories. For example, if only returns 1 and 3 occur, their counts
+appear as \code{n_return_1} and \code{n_return_2}. Requested positions
+beyond the observed categories are reported as \code{NA}.
+}
 \examples{
 library(lidR)
 library(lidRmetrics)
@@ -40,10 +43,10 @@ las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
 
 m1 <- cloud_metrics(las, ~metrics_echo2(ReturnNumber=ReturnNumber))
 
-#indlude only Returns 1 and 3
+#include only returns 1 and 3
 m2 <- pixel_metrics(las, ~metrics_echo2(ReturnNumber=ReturnNumber, KeepReturns=c(1,3)), res = 20)
 
-#include returns 1-5. In this example the highest return number is 4 but the output will still include counts for return number 5 (will be NA)
-m3 <- pixel_metrics(las, ~metrics_echo2(ReturnNumber=ReturnNumber, MaxReturnNumber=1:5, z=Z, zmin=2), res = 20)
+#request five categories, including NA for absent positions
+m3 <- pixel_metrics(las, ~metrics_echo2(ReturnNumber=ReturnNumber, KeepReturns=1:5, z=Z, zmin=2), res = 20)
 }
 \keyword{datasets}

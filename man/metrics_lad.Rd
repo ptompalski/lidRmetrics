@@ -28,7 +28,7 @@ metrics_lad(z, zmin = NA, dz = 1, k = 0.5, z0 = 2)
 A list. \code{lad_min}, \code{lad_max}, \code{lad_mean}, \code{lad_cv}, and \code{lad_sum}.
 }
 \description{
-Metrics based on the leaf area density. \code{lidR::LAD()} used to calculate the leaf area density.
+Metrics based on leaf area density, using the profile definition of \code{lidR::LAD()}.
 }
 \examples{
 library(lidR)

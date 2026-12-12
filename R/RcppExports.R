@@ -5,8 +5,24 @@ basic_cpp <- function(z, zmin) {
     .Call(`_lidRmetrics_basic_cpp`, z, zmin)
 }
 
-height_statistics_cpp <- function(z, zmin, family, probabilities, threshold, intervals, sequence) {
-    .Call(`_lidRmetrics_height_statistics_cpp`, z, zmin, family, probabilities, threshold, intervals, sequence)
+height_statistics_cpp <- function(z, zmin, family, probabilities, threshold, intervals, dz, zmax, sequence) {
+    .Call(`_lidRmetrics_height_statistics_cpp`, z, zmin, family, probabilities, threshold, intervals, dz, zmax, sequence)
+}
+
+echo_cpp <- function(returns, totals) {
+    .Call(`_lidRmetrics_echo_cpp`, returns, totals)
+}
+
+return_counts_cpp <- function(returns) {
+    .Call(`_lidRmetrics_return_counts_cpp`, returns)
+}
+
+interval_cpp <- function(z, breaks, right) {
+    .Call(`_lidRmetrics_interval_cpp`, z, breaks, right)
+}
+
+lad_cpp <- function(z, dz, extinction, z0, profile_breaks) {
+    .Call(`_lidRmetrics_lad_cpp`, z, dz, extinction, z0, profile_breaks)
 }
 
 home_cpp <- function(z, intensity, zmin) {

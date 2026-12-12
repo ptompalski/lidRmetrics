@@ -22,8 +22,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // height_statistics_cpp
-SEXP height_statistics_cpp(SEXP z, double zmin, const std::string& family, Rcpp::NumericVector probabilities, Rcpp::NumericVector threshold, int intervals, Rcpp::Function sequence);
-RcppExport SEXP _lidRmetrics_height_statistics_cpp(SEXP zSEXP, SEXP zminSEXP, SEXP familySEXP, SEXP probabilitiesSEXP, SEXP thresholdSEXP, SEXP intervalsSEXP, SEXP sequenceSEXP) {
+SEXP height_statistics_cpp(SEXP z, double zmin, const std::string& family, Rcpp::NumericVector probabilities, Rcpp::NumericVector threshold, int intervals, double dz, double zmax, Rcpp::Function sequence);
+RcppExport SEXP _lidRmetrics_height_statistics_cpp(SEXP zSEXP, SEXP zminSEXP, SEXP familySEXP, SEXP probabilitiesSEXP, SEXP thresholdSEXP, SEXP intervalsSEXP, SEXP dzSEXP, SEXP zmaxSEXP, SEXP sequenceSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< SEXP >::type z(zSEXP);
@@ -32,8 +32,57 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type probabilities(probabilitiesSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type threshold(thresholdSEXP);
     Rcpp::traits::input_parameter< int >::type intervals(intervalsSEXP);
+    Rcpp::traits::input_parameter< double >::type dz(dzSEXP);
+    Rcpp::traits::input_parameter< double >::type zmax(zmaxSEXP);
     Rcpp::traits::input_parameter< Rcpp::Function >::type sequence(sequenceSEXP);
-    rcpp_result_gen = Rcpp::wrap(height_statistics_cpp(z, zmin, family, probabilities, threshold, intervals, sequence));
+    rcpp_result_gen = Rcpp::wrap(height_statistics_cpp(z, zmin, family, probabilities, threshold, intervals, dz, zmax, sequence));
+    return rcpp_result_gen;
+END_RCPP
+}
+// echo_cpp
+SEXP echo_cpp(SEXP returns, SEXP totals);
+RcppExport SEXP _lidRmetrics_echo_cpp(SEXP returnsSEXP, SEXP totalsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type returns(returnsSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type totals(totalsSEXP);
+    rcpp_result_gen = Rcpp::wrap(echo_cpp(returns, totals));
+    return rcpp_result_gen;
+END_RCPP
+}
+// return_counts_cpp
+SEXP return_counts_cpp(SEXP returns);
+RcppExport SEXP _lidRmetrics_return_counts_cpp(SEXP returnsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type returns(returnsSEXP);
+    rcpp_result_gen = Rcpp::wrap(return_counts_cpp(returns));
+    return rcpp_result_gen;
+END_RCPP
+}
+// interval_cpp
+SEXP interval_cpp(SEXP z, Rcpp::NumericVector breaks, bool right);
+RcppExport SEXP _lidRmetrics_interval_cpp(SEXP zSEXP, SEXP breaksSEXP, SEXP rightSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type z(zSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type breaks(breaksSEXP);
+    Rcpp::traits::input_parameter< bool >::type right(rightSEXP);
+    rcpp_result_gen = Rcpp::wrap(interval_cpp(z, breaks, right));
+    return rcpp_result_gen;
+END_RCPP
+}
+// lad_cpp
+SEXP lad_cpp(SEXP z, SEXP dz, double extinction, SEXP z0, Rcpp::Function profile_breaks);
+RcppExport SEXP _lidRmetrics_lad_cpp(SEXP zSEXP, SEXP dzSEXP, SEXP extinctionSEXP, SEXP z0SEXP, SEXP profile_breaksSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type z(zSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type dz(dzSEXP);
+    Rcpp::traits::input_parameter< double >::type extinction(extinctionSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type z0(z0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::Function >::type profile_breaks(profile_breaksSEXP);
+    rcpp_result_gen = Rcpp::wrap(lad_cpp(z, dz, extinction, z0, profile_breaks));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -68,7 +117,11 @@ END_RCPP
 
 static const R_CallMethodDef CallEntries[] = {
     {"_lidRmetrics_basic_cpp", (DL_FUNC) &_lidRmetrics_basic_cpp, 2},
-    {"_lidRmetrics_height_statistics_cpp", (DL_FUNC) &_lidRmetrics_height_statistics_cpp, 7},
+    {"_lidRmetrics_height_statistics_cpp", (DL_FUNC) &_lidRmetrics_height_statistics_cpp, 9},
+    {"_lidRmetrics_echo_cpp", (DL_FUNC) &_lidRmetrics_echo_cpp, 2},
+    {"_lidRmetrics_return_counts_cpp", (DL_FUNC) &_lidRmetrics_return_counts_cpp, 1},
+    {"_lidRmetrics_interval_cpp", (DL_FUNC) &_lidRmetrics_interval_cpp, 3},
+    {"_lidRmetrics_lad_cpp", (DL_FUNC) &_lidRmetrics_lad_cpp, 5},
     {"_lidRmetrics_home_cpp", (DL_FUNC) &_lidRmetrics_home_cpp, 3},
     {"_lidRmetrics_voxels_cpp", (DL_FUNC) &_lidRmetrics_voxels_cpp, 7},
     {NULL, NULL, 0}

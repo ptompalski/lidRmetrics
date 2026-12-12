@@ -41,8 +41,8 @@ metrics_dispersion <- function(z, dz=1, zmin=NA, zmax=NA) {
 
   if (native_heights(z, zmin) && is.null(names(z)) && height_scalar(dz) && dz > 0 &&
       is.vector(zmax) && (is.na(zmax) || height_scalar(zmax))) {
-    out <- height_statistics(z, zmin, "dispersion")
-    if (!is.null(out)) return(dispersion_profile(out$stats, out$positive, dz, zmax))
+    out <- height_statistics(z, zmin, "dispersion", dz = dz, zmax = zmax)
+    if (!is.null(out)) return(out)
   }
 
   if (!is.na(zmin)) z <- z[z>zmin]
@@ -79,8 +79,8 @@ metrics_dispersion <- function(z, dz=1, zmin=NA, zmax=NA) {
 dispersion_profile <- function(out, positive, dz, zmax) {
   if (!is.na(zmax)) out$VCI <- NA_real_
   if (length(positive)) {
-    out$zentropy <- entropy(positive, dz)
-    if (!is.na(zmax)) out$VCI <- VCI(positive, zmax = zmax, by = dz)
+    out$zentropy <- lidR::entropy(positive, dz)
+    if (!is.na(zmax)) out$VCI <- lidR::VCI(positive, zmax = zmax, by = dz)
   }
   out
 }

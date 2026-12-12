@@ -29,15 +29,14 @@ The full set of breaks used is \code{c(-Inf, zintervals, Inf)}, producing:
   \item interior bins: \code{[zintervals[i], zintervals[i+1])}
   \item an "above" bin: \code{[zintervals[length(zintervals)], Inf)}
 }
-With \code{right = FALSE} (used internally), each bin includes its left
-boundary and excludes its right boundary, except the open-ended top bin
-which includes all values \eqn{\ge} the last breakpoint.}
+With \code{right = FALSE}, bins include their left boundaries and exclude
+their right boundaries, subject to histogram boundary tolerance.}
 
 \item{zmin}{Optional numeric scalar. If provided, values are filtered as
 \code{z > zmin} before binning (strictly greater).}
 
-\item{right}{Logical, default `FALSE`. Passed to `hist()` to control whether
-intervals are right-closed (`TRUE`) or right-open (`FALSE`).}
+\item{right}{Logical, default \code{FALSE}. Controls whether intervals are
+right-closed (\code{TRUE}) or right-open (\code{FALSE}).}
 }
 \value{
 A named list of percentages (numeric) for each interval.
@@ -47,15 +46,16 @@ Compute the percentage of points falling within user-defined height
 intervals.
 }
 \details{
-Internally, counts are computed with:
+Counts follow the binning used by:
 \preformatted{
   breaks <- c(-Inf, zintervals, Inf)
-  hist(z, breaks = breaks, plot = FALSE, right = FALSE)
+  hist(z, breaks = breaks, plot = FALSE, right = FALSE, include.lowest = FALSE)
 }
 Using `right = FALSE` enforces left-closed, right-open bins (`[a,b)`),
 which guarantees, for example, that `0` is included in `[0, next)` rather
 than the "below" bin. Proportions are the counts divided by the number of
 points remaining after optional `zmin` filtering, multiplied by 100.
+Non-finite values do not contribute to the bin counts.
 
 Output names follow:
 \itemize{

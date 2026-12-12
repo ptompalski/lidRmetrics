@@ -105,7 +105,8 @@ make_cases <- function(mode, directory, reference, selected) {
   }
 
   if (mode == "full") {
-    large_metrics <- c("set1", "percentiles", "dispersion", "Lmoments")
+    large_metrics <- c("set1", "set2", "percentiles", "dispersion", "Lmoments",
+                       "echo", "echo2", "interval", "lad")
     if (!is.null(selected)) {
       large_metrics <- large_metrics[paste0("vector-", large_metrics, "-density-100") == selected]
     }
@@ -113,6 +114,10 @@ make_cases <- function(mode, directory, reference, selected) {
       points <- benchmark_points(100, side = 20, seed = 8101L)
       cases <- c(cases, lapply(large_metrics, vector_case, points = points, density = 100,
                                reference = reference, suffix = "-density-100"))
+    }
+    if (is.null(selected) || identical(selected, "vector-dispersion-vci")) {
+      cases <- c(cases, list(vector_case("dispersion", vector_points, density, reference,
+                                        list(dz = 0.5, zmax = 30), "-vci")))
     }
     for (value in c(1, 10, 25, 50, 100)) {
       id <- paste0("-density-", value)

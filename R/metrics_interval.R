@@ -3,7 +3,6 @@
 #' Compute the percentage of points falling within user-defined height
 #' intervals. 
 #'
-#' @inheritParams metrics_basic
 #' @param z A numeric vector of heights (e.g., `Z` from a LAS object).
 #' @param zintervals Numeric, strictly increasing. Interior breakpoints for
 #'   height intervals (e.g., \code{c(0, 0.15, 2, 5, 10, 20, 30)}).
@@ -13,24 +12,24 @@
 #'     \item interior bins: \code{[zintervals[i], zintervals[i+1])}
 #'     \item an "above" bin: \code{[zintervals[length(zintervals)], Inf)}
 #'   }
-#'   With \code{right = FALSE} (used internally), each bin includes its left
-#'   boundary and excludes its right boundary, except the open-ended top bin
-#'   which includes all values \eqn{\ge} the last breakpoint.
+#'   With \code{right = FALSE}, bins include their left boundaries and exclude
+#'   their right boundaries, subject to histogram boundary tolerance.
 #' @param zmin Optional numeric scalar. If provided, values are filtered as
 #'   \code{z > zmin} before binning (strictly greater).
-#' @param right Logical, default `FALSE`. Passed to `hist()` to control whether
-#'   intervals are right-closed (`TRUE`) or right-open (`FALSE`).
+#' @param right Logical, default \code{FALSE}. Controls whether intervals are
+#'   right-closed (\code{TRUE}) or right-open (\code{FALSE}).
 #'
 #' @details
-#' Internally, counts are computed with:
+#' Counts follow the binning used by:
 #' \preformatted{
 #'   breaks <- c(-Inf, zintervals, Inf)
-#'   hist(z, breaks = breaks, plot = FALSE, right = FALSE)
+#'   hist(z, breaks = breaks, plot = FALSE, right = FALSE, include.lowest = FALSE)
 #' }
 #' Using `right = FALSE` enforces left-closed, right-open bins (`[a,b)`),
 #' which guarantees, for example, that `0` is included in `[0, next)` rather
 #' than the "below" bin. Proportions are the counts divided by the number of
 #' points remaining after optional `zmin` filtering, multiplied by 100.
+#' Non-finite values do not contribute to the bin counts.
 #'
 #' Output names follow:
 #' \itemize{
@@ -68,52 +67,28 @@ metrics_interval <- function(
   # optional lower cutoff (strictly greater than zmin)
   if (!is.na(zmin)) z <- z[z > zmin]
   
-  # handle empty input after filtering
   k <- length(zintervals)
-  if (length(z) == 0L) {
-    if (k == 1) {
-      nm <- c(
-        paste0("pz_below_", zintervals[1]),
-        paste0("pz_above_", zintervals[1])
-      )
-    } else {
-      nm <- c(
-        paste0("pz_below_", zintervals[1]),
-        paste0("pz_", zintervals[-k], "-", zintervals[-1]),
-        paste0("pz_above_", zintervals[k])
-      )
-    }
-    out <- rep(0, length(nm))
-    names(out) <- nm
-    return(as.list(out))
-  }
-  
-  # --- define breaks and compute counts ---
-  brks <- c(-Inf, zintervals, Inf)
-  h <- hist(
-    z,
-    breaks = brks,
-    plot = FALSE,
-    right = right,
-    include.lowest = FALSE
+  names_vec <- c(
+    paste0("pz_below_", zintervals[1]),
+    if (k != 1L) paste0("pz_", zintervals[-k], "-", zintervals[-1]),
+    paste0("pz_above_", zintervals[k])
   )
-  
-  # proportions (%)
-  z_prop <- h$counts / length(z) * 100
-  
-  # --- build names ---
-  if (k == 1) {
-    names_vec <- c(
-      paste0("pz_below_", zintervals[1]),
-      paste0("pz_above_", zintervals[1])
-    )
-  } else {
-    names_vec <- c(
-      paste0("pz_below_", zintervals[1]),
-      paste0("pz_", zintervals[-k], "-", zintervals[-1]),
-      paste0("pz_above_", zintervals[k])
-    )
+  if (length(z) == 0L) {
+    return(as.list(stats::setNames(numeric(length(names_vec)), names_vec)))
   }
+
+  brks <- c(-Inf, zintervals, Inf)
+  z_prop <- NULL
+  if (k > 0L && k < .Machine$integer.max - 1L && length(z) <= .Machine$integer.max &&
+      is.vector(z, "numeric") && is.vector(zintervals, "numeric") &&
+      all(is.finite(zintervals)) && is.logical(right) && length(right) == 1L && !is.na(right)) {
+    z_prop <- interval_cpp(z, brks, right)
+  }
+  if (is.null(z_prop)) {
+    h <- graphics::hist(z, breaks = brks, plot = FALSE, right = right, include.lowest = FALSE)
+    z_prop <- h$counts / length(z) * 100
+  }
+
   names(z_prop) <- names_vec
   
   as.list(z_prop)

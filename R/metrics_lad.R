@@ -1,6 +1,6 @@
 #' LAD metrics
 #' 
-#' Metrics based on the leaf area density. \code{lidR::LAD()} used to calculate the leaf area density. 
+#' Metrics based on leaf area density, using the profile definition of \code{lidR::LAD()}.
 #' 
 #' @inheritParams metrics_basic
 #' @param dz numeric. The thickness of the layers used (height bin)
@@ -30,6 +30,16 @@ metrics_lad <- function(z, zmin=NA, dz = 1, k = 0.5, z0 = 2) {
   
   
   if (!is.na(zmin)) z <- z[z>zmin]
+
+  if (length(z) > 2L && length(z) <= .Machine$integer.max && is.vector(z, "numeric") &&
+      height_scalar(dz) && dz > 0 && height_scalar(k) && k > 0 && height_scalar(z0)) {
+    extinction <- as.double(k) * dz
+    if (is.finite(extinction) && extinction > 0 &&
+        !(is.integer(k) && is.integer(dz) && extinction > .Machine$integer.max)) {
+      out <- lad_cpp(z, dz, extinction, z0, lad_breaks)
+      if (!is.null(out)) return(out)
+    }
+  }
   
   lad_max <- lad_mean <- lad_cv <- lad_min <- lad_sum <- NA_real_
   
@@ -58,6 +68,13 @@ metrics_lad <- function(z, zmin=NA, dz = 1, k = 0.5, z0 = 2) {
     lad_sum = lad_sum)
   
   return(lad_metrics)
+}
+
+# Match the lidR profile origin and retain R's sequence rounding.
+lad_breaks <- function(minimum, maximum, dz, z0) {
+  if (z0 < minimum) z0 <- floor((minimum - z0) / dz) * dz + z0
+  if (z0 >= maximum) return(NULL)
+  c(-Inf, seq(z0, ceiling((maximum - z0) / dz) * dz + z0, dz))
 }
 
 #' @rdname metrics_lad

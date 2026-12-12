@@ -6,12 +6,14 @@
 #' 
 #' 
 #' @param ReturnNumber return number
-#' @param KeepReturns numeric. Return numbers to include. 
-#' Allows to either limit the output to particular return numbers of interest (e.g. c(1, 3)), 
-#' or extend the output to always include the same return numbers (useful when processing multiple datasets with 
-#' different return numbers). See examples.
-#' Default c(1,2,3,4) - return numbers 1 - 4 are included. 
+#' @param KeepReturns Numeric positions to include, default \code{1:4}.
+#'   Use \code{NULL} to report all observed categories.
 #' @inheritParams metrics_basic
+#'
+#' @details The historical output uses positions in the sorted observed
+#' categories. For example, if only returns 1 and 3 occur, their counts
+#' appear as \code{n_return_1} and \code{n_return_2}. Requested positions
+#' beyond the observed categories are reported as \code{NA}.
 #' 
 #' @return A list. Number of points by each return number.
 #' 
@@ -25,11 +27,11 @@
 #' 
 #' m1 <- cloud_metrics(las, ~metrics_echo2(ReturnNumber=ReturnNumber))
 #' 
-#' #indlude only Returns 1 and 3
+#' #include only returns 1 and 3
 #' m2 <- pixel_metrics(las, ~metrics_echo2(ReturnNumber=ReturnNumber, KeepReturns=c(1,3)), res = 20)
 #' 
-#' #include returns 1-5. In this example the highest return number is 4 but the output will still include counts for return number 5 (will be NA)
-#' m3 <- pixel_metrics(las, ~metrics_echo2(ReturnNumber=ReturnNumber, MaxReturnNumber=1:5, z=Z, zmin=2), res = 20)
+#' #request five categories, including NA for absent positions
+#' m3 <- pixel_metrics(las, ~metrics_echo2(ReturnNumber=ReturnNumber, KeepReturns=1:5, z=Z, zmin=2), res = 20)
 
 
 
@@ -52,6 +54,18 @@ metrics_echo2 <- function(ReturnNumber, KeepReturns=c(1,2,3,4), z=NULL, zmin=NA)
     ReturnNumber <- ReturnNumber[zfilter]
   }
   
+  if (is.vector(ReturnNumber, "numeric") && length(ReturnNumber) <= .Machine$integer.max &&
+      (is.null(KeepReturns) || (is.vector(KeepReturns, "numeric") && length(KeepReturns)))) {
+    # Table factor positions are the historical output labels.
+    counts <- return_counts_cpp(ReturnNumber)
+    if (!is.null(counts) && (length(counts) || !is.null(KeepReturns))) {
+      positions <- if (is.null(KeepReturns)) seq_along(counts) else sort(KeepReturns)
+      out <- as.list(counts[match(positions, seq_along(counts))])
+      names(out) <- paste0("n_return_", positions)
+      return(out)
+    }
+  }
+
   #main part of the function - calculate point counts by ReturnNumber
   PointCounts <- as.data.frame(table(ReturnNumber))
   PointCounts$ReturnNumber <- as.numeric(PointCounts$ReturnNumber)

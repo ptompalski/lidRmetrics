@@ -29,7 +29,5 @@ jobs:
           needs: check
       - uses: r-lib/actions/check-r-package@v2
         with:
-          # The legacy echo2 example passes an obsolete argument. Keep the
-          # tests and vignette enabled while the example awaits a docs fix.
-          args: 'c("--no-manual", "--no-examples")'
+          args: 'c("--no-manual")'
           error-on: '"error"'

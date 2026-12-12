@@ -23,6 +23,7 @@
 #' @param dz layer thickness to use when calculating entropy and VCI.
 #' @param interval_count Number of intervals used to divide the point height distribution. See \link[=metrics_canopydensity]{metrics_canopydensity}.
 #' @param zintervals Height intervals. See \link[=metrics_interval]{metrics_interval}.
+#' @inheritParams metrics_echo2
 #' @param pixel_size pixel size for calculating rumple index
 #' @param vox_size voxel size for calculating voxel metrics
 

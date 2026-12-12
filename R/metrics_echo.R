@@ -45,6 +45,13 @@ metrics_echo <- function(ReturnNumber, NumberOfReturns, z=NULL, zmin=NA) {
     
   }
   
+  if (is.vector(ReturnNumber, "numeric") && is.vector(NumberOfReturns, "numeric") &&
+      length(ReturnNumber) == length(NumberOfReturns) &&
+      length(ReturnNumber) <= .Machine$integer.max) {
+    out <- echo_cpp(ReturnNumber, NumberOfReturns)
+    if (!is.null(out)) return(out)
+  }
+
   # prepare output 
   out <- list(n_first = NA_integer_,
               n_intermediate = NA_integer_,

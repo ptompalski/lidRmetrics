@@ -76,6 +76,9 @@ metrics_set3(
 
 \item{NumberOfReturns}{number of returns}
 
+\item{KeepReturns}{Numeric positions to include, default \code{1:4}.
+Use \code{NULL} to report all observed categories.}
+
 \item{x, y, z}{X, Y, Z coordinates of the point cloud}
 
 \item{i}{Intensity}

@@ -1,6 +1,6 @@
 # lidRmetrics — native C++ / Rcpp refactoring plan
 
-Status: Phase 2 complete on `dev` with local Windows verification. See the [Phase 2 benchmarks](benchmarks/PHASE2.md), [Phase 1 benchmarks](benchmarks/PHASE1.md) and [Phase 0 baseline](benchmarks/BASELINE.md).
+Status: Phase 3 complete on `dev` with local Windows verification. See the [Phase 3 benchmarks](benchmarks/PHASE3.md), [Phase 2 benchmarks](benchmarks/PHASE2.md), [Phase 1 benchmarks](benchmarks/PHASE1.md) and [Phase 0 baseline](benchmarks/BASELINE.md).
 Baseline: main at aa9f66f957f99b4e938ff874e52936d79e6f3452 (lidRmetrics 0.1.5).
 Development branch: dev. Candidate release: 0.2.0 (subject to compatibility decisions).
 Read AGENTS.md and WORK_JOURNAL.md before starting. Work phase by phase; keep main stable.
@@ -173,9 +173,19 @@ reported zero errors, the existing `KeepReturns` documentation warning
 and four notes.
 
 ### Phase 3 — Return and vertical profiles
-- [ ] Implement echo, echo2 (if not already done), interval, LAD, entropy and optional VCI, with metric-specific parameters and bin semantics.
-- [ ] Remove dependencies only when no code path needs them; update docs/tests.
+- [x] Implement echo, echo2, interval, LAD, entropy and optional VCI, with metric-specific parameters and bin semantics.
+- [x] Audit dependencies used by the remaining paths, update documentation and tests, and restore example checks in CI.
 Acceptance: full coverage of set1 and set2 component metrics and profile edge cases.
+
+The native paths retain the historical echo2 factor positions and missing
+counts, interval denominator and histogram fuzz, LAD cumulative gap fractions,
+and the distinct open top bins of entropy and VCI. Legacy R paths cover
+exceptional inputs. The paired Windows benchmark uses Phase 2 at `63a8d73`.
+The Windows source check passed 1,946 expectations and rebuilt the examples
+and vignette. It reported zero errors, zero warnings and four existing notes.
+Both builds passed all 49 workloads against the pinned R source. The
+[paired benchmark](benchmarks/PHASE3.md) reports vector, pixel and catalog
+timings, R allocations and isolated process peak working set.
 
 ### Phase 4 — Integrated sets 1 and 2
 - [ ] One native call per set; reuse common intermediate data and avoid multiple list allocations.
@@ -220,6 +230,9 @@ Acceptance: separate agreed scope, integration design and measured tests. At aud
   and 1.40× faster on Megaplot at 20 m. The 40,000-point call allocated
   2.37 MB in R, down from 7.00 MB. Hosted CI and minimum-R verification
   remain pending.
-- Before Phase 3, confirm which return and vertical-profile findings warrant
-  separate scientific fixes. Preserve documented legacy behavior in the
-  native ports pending those decisions.
+- Phase 3 kept the return-label, denominator and profile decisions open.
+  Against Phase 2, set 2 was 1.98× faster at 40,000 points and 2.18× faster
+  on Megaplot at 20 m. The VCI and catalog timing differences were
+  inconclusive. Hosted CI and minimum-R verification remain pending.
+- Next implementation phase: integrate sets 1 and 2 while keeping their
+  metric-specific height filters, bin rules and output order.

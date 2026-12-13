@@ -26,6 +26,7 @@ knitr::opts_chunk$set(
 # lidRmetrics
 
 [![R CMD check](https://github.com/ptompalski/lidRmetrics/actions/workflows/R-CMD-check.yaml/badge.svg?branch=dev)](https://github.com/ptompalski/lidRmetrics/actions/workflows/R-CMD-check.yaml)
+[![Codecov test coverage](https://codecov.io/gh/ptompalski/lidRmetrics/branch/main/graph/badge.svg)](https://app.codecov.io/gh/ptompalski/lidRmetrics?branch=main)
 
 Additional point cloud metrics for use with *_metric functions in the [`lidR`](https://github.com/r-lidar/lidR) package. 
 

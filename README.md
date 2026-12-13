@@ -4,7 +4,7 @@
 # lidRmetrics
 
 [![R CMD
-check](https://github.com/ptompalski/lidRmetrics/actions/workflows/R-CMD-check.yaml/badge.svg?branch=dev)](https://github.com/ptompalski/lidRmetrics/actions/workflows/R-CMD-check.yaml)
+check](https://github.com/ptompalski/lidRmetrics/actions/workflows/R-CMD-check.yaml/badge.svg?branch=main)](https://github.com/ptompalski/lidRmetrics/actions/workflows/R-CMD-check.yaml)
 [![Codecov test
 coverage](https://codecov.io/gh/ptompalski/lidRmetrics/branch/main/graph/badge.svg)](https://app.codecov.io/gh/ptompalski/lidRmetrics?branch=main)
 

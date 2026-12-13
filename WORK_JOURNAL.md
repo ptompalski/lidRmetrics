@@ -362,3 +362,7 @@ Changed files
 - Corrected van Ewijk title ("lidar-derived indices"); replaced dead lastools.org HOME link (404) with the LAStools GitHub lascanopy README (200). DOIs verified via doi.org/Crossref.
 - Re-rendered README.md (lib-deps R_LIBS); restored trailing HTML comment block; benchmark SVGs unchanged.
 - Next: push dev and merge to main so badge and citations appear on GitHub; consider switching R CMD check badge from `?branch=dev` to main.
+
+## 2026-12-13 — R CMD check badge points to main
+
+- Changed the R CMD check badge in README.rmd and README.md from `?branch=dev` to `?branch=main` (workflow runs on main pushes; latest main run 49174065674 passed). One-line edit applied to both files; no re-render needed.

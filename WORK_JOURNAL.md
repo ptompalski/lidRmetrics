@@ -351,3 +351,18 @@ Changed files
 - Audit: a build with `-O2 -mfma -ffp-contract=fast` failed only the four voxel tests before the fix. After the fix it passed the full suite (2,390 expectations, 0 failures and 0 skips), so no other contraction-sensitive parity was found. `devtools::test()` on the normal build passed with the same totals. `R CMD build` and `R CMD check --no-manual` of 0.2.0 gave 0 errors, 0 warnings and the 2 existing notes (LICENSE and `:::` imports).
 - Version: `DESCRIPTION` is now 0.2.0 and the NEWS heading is `lidRmetrics 0.2.0`. `README.rmd` no longer says "development version" and cites 0.2.0. Re-rendered `README.md`, restoring the trailing comment block as before.
 - Next: push `dev` when requested and confirm hosted CI is green on Ubuntu, macOS and both Windows lanes. Then tick the R 4.2.0 checkbox in PLAN.md and open the PR from `dev` to `main`.
+
+## 2026-12-13 — Codecov badge
+
+- After PR #28 was merged, the user asked why no coverage badge appeared. The coverage workflow uploads to Codecov, which reports 99.48% (1,733 of 1,742 lines) for merge commit `45ec2ef` on `main`, and the badge SVG is served. The README simply had no Codecov badge. Added it after the R CMD check badge in `README.rmd` and the same line in `README.md`, without re-rendering. Committed locally on `dev`, not pushed.
+
+## 2026-12-13 — README citation formatting
+
+- Formatted metric references in README.rmd as `**Reference:**` APA-style entries with italic journal/volume and DOI links (van Ewijk et al. 2011, Woods et al. 2008, Lefsky et al. 1999, McGaughey 2021, LAStools lascanopy); ForestTools sentence now links to the package with `ForestTools::glcm()`.
+- Corrected van Ewijk title ("lidar-derived indices"); replaced dead lastools.org HOME link (404) with the LAStools GitHub lascanopy README (200). DOIs verified via doi.org/Crossref.
+- Re-rendered README.md (lib-deps R_LIBS); restored trailing HTML comment block; benchmark SVGs unchanged.
+- Next: push dev and merge to main so badge and citations appear on GitHub; consider switching R CMD check badge from `?branch=dev` to main.
+
+## 2026-12-13 — R CMD check badge points to main
+
+- Changed the R CMD check badge in README.rmd and README.md from `?branch=dev` to `?branch=main` (workflow runs on main pushes; latest main run 49174065674 passed). One-line edit applied to both files; no re-render needed.

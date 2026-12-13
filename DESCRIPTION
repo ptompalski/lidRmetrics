@@ -1,6 +1,6 @@
 Package: lidRmetrics
 Title: Additional Metric Functions for the lidR Package
-Version: 0.1.5
+Version: 0.2.0
 Authors@R: c(
     person("Piotr", "Tompalski", email = "piotr.tompalski@gmail.com", role = c("aut", "cre")),
     person("Jean-Romain", "Roussel", email = "", role = c("ctb")),

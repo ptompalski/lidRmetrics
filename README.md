@@ -36,9 +36,9 @@ pak::pak("ptompalski/lidRmetrics")
 library(lidRmetrics)
 ```
 
-This development version requires R 4.2.0 or newer. Install `Lmoments`
-to use the three bundled metric sets and `geometry` for rumple,
-including set 3. `metrics_texture()` uses `ForestTools`.
+lidRmetrics requires R 4.2.0 or newer. Install `Lmoments` to use the
+three bundled metric sets and `geometry` for rumple, including set 3.
+`metrics_texture()` uses `ForestTools`.
 
 ## Example usage
 
@@ -78,7 +78,7 @@ citation("lidRmetrics")
 ```
 
 Tompalski, P. (2026). *lidRmetrics: Additional metric functions for the
-lidR package*. R package version 0.1.5.
+lidR package*. R package version 0.2.0.
 <https://github.com/ptompalski/lidRmetrics>
 
 ## List of metrics
@@ -266,29 +266,25 @@ for details)
 
 ## Benchmarking
 
-The [Phase 8
-benchmark](https://github.com/ptompalski/lidRmetrics/blob/87889f8/benchmarks/megaplot-processing-times.svg)
-compares median runtimes for 15 individual metrics and three sets, using
-`lidR::pixel_metrics()` on 20 m cells in `Megaplot.laz`. The [benchmark
-methods](https://github.com/ptompalski/lidRmetrics/blob/87889f8/benchmarks/README.md#megaplot-processing-time-figure)
-describe how to reproduce the comparison.
+Processing time varies between functions, depending on the calculations
+involved. The figures below show the median of seven
+`lidR::pixel_metrics()` calls on 20 m cells of the `Megaplot.laz`
+dataset from `lidR` (81,590 points) with default parameters. Each
+function is timed in the current C++ implementation and in the original
+R implementation (lidRmetrics 0.1.5). Both builds return the same metric
+values. The timings come from one Linux workstation (Intel Xeon Gold
+5218, R 4.6.1, one lidR thread) and indicate relative processing time
+only. The [benchmark guide](benchmarks/README.md#readme-figures)
+describes how to reproduce them.
 
-The historical plots below show timings from the original R
-implementation.
+The figure below presents the processing time for each `metrics_*`
+function. Labels show the speedup of the C++ implementation.
 
-<figure>
-<img src="man/figures/unnamed-chunk-4-1.svg"
-alt="Historical timings for individual metrics" />
-<figcaption aria-hidden="true">Historical timings for individual
-metrics</figcaption>
-</figure>
+![](man/figures/benchmark-metrics-1.svg)<!-- -->
 
-<figure>
-<img src="man/figures/unnamed-chunk-5-1.svg"
-alt="Historical timings for metric sets" />
-<figcaption aria-hidden="true">Historical timings for metric
-sets</figcaption>
-</figure>
+The figure below presents the processing time for each metric set.
+
+![](man/figures/benchmark-sets-1.svg)<!-- -->
 
 <!-- ```{r, echo=F, message=FALSE} -->
 <!-- library(readxl) -->

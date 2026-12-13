@@ -158,7 +158,10 @@ std::optional<std::vector<double>> regular_axis(double from, double to, double b
     if (steps > std::numeric_limits<int>::max()) return std::nullopt;
     std::vector<double> axis(static_cast<std::size_t>(steps) + 1);
     for (std::size_t j = 0; j < axis.size(); ++j) {
-        axis[j] = std::min(from + static_cast<double>(j) * by, to);
+        // Round j * by before adding, as seq() does. The volatile stops
+        // compilers from contracting the multiply and add into one FMA.
+        const volatile double step = static_cast<double>(j) * by;
+        axis[j] = std::min(from + step, to);
     }
     return axis;
 }

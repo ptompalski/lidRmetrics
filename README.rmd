@@ -44,7 +44,7 @@ pak::pak("ptompalski/lidRmetrics")
 library(lidRmetrics)
 ```
 
-This development version requires R 4.2.0 or newer. Install `Lmoments` to
+lidRmetrics requires R 4.2.0 or newer. Install `Lmoments` to
 use the three bundled metric sets and `geometry` for rumple, including set 3.
 `metrics_texture()` uses `ForestTools`.
 
@@ -84,7 +84,7 @@ citation("lidRmetrics")
 ```
 
 Tompalski, P. (2026). *lidRmetrics: Additional metric functions for the lidR
-package*. R package version 0.1.5.
+package*. R package version 0.2.0.
 <https://github.com/ptompalski/lidRmetrics>
 
 
@@ -240,17 +240,60 @@ Requires the {ForestTools} package (https://github.com/andrew-plowright/ForestTo
 
 ## Benchmarking
 
-The [Phase 8 benchmark](https://github.com/ptompalski/lidRmetrics/blob/87889f8/benchmarks/megaplot-processing-times.svg)
-compares median runtimes for 15 individual metrics and three sets, using
-`lidR::pixel_metrics()` on 20 m cells in `Megaplot.laz`. The
-[benchmark methods](https://github.com/ptompalski/lidRmetrics/blob/87889f8/benchmarks/README.md#megaplot-processing-time-figure)
-describe how to reproduce the comparison.
+Processing time varies between functions, depending on the calculations
+involved. The figures below show the median of seven
+`lidR::pixel_metrics()` calls on 20 m cells of the `Megaplot.laz` dataset
+from `lidR` (81,590 points) with default parameters. Each function is
+timed in the current C++ implementation and in the original R
+implementation (lidRmetrics 0.1.5). Both builds return the same metric
+values. The timings come from one Linux workstation (Intel Xeon Gold 5218,
+R 4.6.1, one lidR thread) and indicate relative processing time only. The
+[benchmark guide](benchmarks/README.md#readme-figures)
+describes how to reproduce them.
 
-The historical plots below show timings from the original R implementation.
+```{r benchmark-data, echo=FALSE}
+bm <- utils::read.csv("benchmarks/megaplot-linux.csv", stringsAsFactors = FALSE)
+original <- bm[bm$build == "Original R", ]
+cpp <- bm[bm$build != "Original R", ]
+bm <- data.frame(metric = original$metric, original = original$median_s,
+                 cpp = cpp$median_s[match(original$metric, cpp$metric)])
+bm$id <- paste0("metrics_", bm$metric, "()")
 
-![Historical timings for individual metrics](man/figures/unnamed-chunk-4-1.svg)
+plot_benchmark <- function(data) {
+  speedup <- function(x) sprintf(ifelse(x < 10, "%.1f\u00d7", "%.0f\u00d7"), x)
+  data$id <- factor(data$id, levels = data$id[order(data$cpp)])
+  ggplot2::ggplot(data, ggplot2::aes(y = id)) +
+    ggplot2::geom_segment(ggplot2::aes(x = cpp, xend = original, yend = id),
+                          colour = "grey75") +
+    ggplot2::geom_point(ggplot2::aes(x = original, colour = "Original R"), size = 2) +
+    ggplot2::geom_point(ggplot2::aes(x = cpp, colour = "C++"), size = 2.5) +
+    ggplot2::geom_text(ggplot2::aes(x = original, label = speedup(original / cpp)),
+                       hjust = -0.4, size = 3, colour = "grey30") +
+    ggplot2::scale_x_log10(breaks = c(0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20),
+                           labels = function(x) ifelse(x < 1, paste(x * 1000, "ms"), paste(x, "s")),
+                           expand = ggplot2::expansion(mult = c(0.05, 0.12))) +
+    ggplot2::scale_colour_manual(values = c("C++" = "#006B67", "Original R" = "#A74432"),
+                                 breaks = c("C++", "Original R")) +
+    ggplot2::labs(x = "Median elapsed time (log scale)", y = NULL, colour = NULL) +
+    ggplot2::theme_light() +
+    ggplot2::theme(panel.grid.major.y = ggplot2::element_blank(),
+                   panel.grid.minor = ggplot2::element_blank(),
+                   legend.position = "top")
+}
+```
 
-![Historical timings for metric sets](man/figures/unnamed-chunk-5-1.svg)
+The figure below presents the processing time for each `metrics_*` function.
+Labels show the speedup of the C++ implementation.
+
+```{r benchmark-metrics, echo=FALSE}
+plot_benchmark(bm[!startsWith(bm$metric, "set"), ])
+```
+
+The figure below presents the processing time for each metric set.
+
+```{r benchmark-sets, echo=FALSE, fig.height=2.2}
+plot_benchmark(bm[startsWith(bm$metric, "set"), ])
+```
 
 
 

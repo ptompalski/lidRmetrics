@@ -102,7 +102,7 @@ Historical README SVGs show approximate median pixel_metrics() times on lidR Meg
 
 Historical sets: set1 ~0.82 s, set2 ~1.19 s, set3 ~16.7 s. Aspirational end-to-end pixel_metrics targets are 2–5x, 3–6x and 5–10x respectively. Texture is not in set3. These targets are engineering hypotheses, not benchmark evidence, and include algorithmic changes, not merely translating R to C++. Basic statistics and Lmoments already use compiled primitives; individual improvements can be modest. Never infer total speedup by adding independent benchmark times. Amdahl's law: total speedup = 1 / ((1-f) + f/s), where f is the measured fraction improved and s the kernel speedup.
 
-Historical figures: man/figures/unnamed-chunk-4-1.svg and unnamed-chunk-5-1.svg. Preserve them as historical context until reproducible replacements are available.
+Historical figures: the original R-only timing figures (unnamed-chunk-4-1.svg and unnamed-chunk-5-1.svg) were replaced on 2026-12-13 by README figures generated from benchmarks/megaplot-linux.csv, a paired original R and C++ Megaplot run. The old SVGs remain in git history.
 
 ## 5. Correctness and benchmark design
 

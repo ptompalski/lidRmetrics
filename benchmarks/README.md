@@ -133,6 +133,21 @@ Run `Rscript --vanilla benchmarks/plot-megaplot.R` with ggplot2 installed to
 regenerate the standalone SVG from the tracked data. The figure was rendered
 with ggplot2 3.5.0 on R 4.3.3.
 
+### README figures
+
+The two benchmark figures in `README.rmd` are drawn from
+[`megaplot-linux.csv`](megaplot-linux.csv), which pairs the original R
+package (`aa9f66f`, legacy echo2 labels) with the C++ build at `3bed7dc`
+(return-number echo2 labels). Both builds ran the `megaplot` mode above in
+sequence, from isolated libraries on Ubuntu 26.04.1 with an Intel Xeon Gold
+5218 (shared host, load about 5), R 4.6.1, GCC 15.2.0, lidR 4.3.4 and
+ForestTools 1.0.3. All 36 preflights passed, with a largest absolute
+difference from the reference of `1.775e-13`. Medians for the original and
+C++ builds were 15.94 s and 0.79 s for set 3, 11.93 s and 0.091 s for voxels,
+and 8.10 s and 0.74 s for texture. To update the figures, replace the CSV
+with the two `summary.csv` files, each prefixed by a `build` column, and
+re-render `README.rmd`.
+
 ## Results and interpretation
 
 - `summary.csv` contains point counts, parameters, repeat counts, elapsed

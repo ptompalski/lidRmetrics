@@ -328,3 +328,26 @@ Changed files
 - Offline microbenchmark: a stable LSD radix sort makes the HOME kernel 2.4× faster (8.27→3.42 s on synthetic tile-C-sized cells) with identical results. This is candidate 4 and still needs approval.
 - Changed files: `R/metrics_sets.R`, `R/metrics_voxels.R`, `R/utils_assert.R`, `R/RcppExports.R`, `src/RcppExports.cpp`, `src/rcpp_interface.cpp`, `src/heights.h`, `src/voxels.cpp`, `src/voxels.h`, `tests/testthat/test-phase7.R`, `tests/testthat/test-phase8.R`, `benchmarks/TILES.md`, `PLAN.md`, `WORK_JOURNAL.md`. Nothing committed.
 - Next: decide on candidate 4 (exact radix sort for HOME and `metric_set_cpp`), then rerun hosted CI on Linux, Windows and macOS before committing.
+
+## 2026-12-13 — NEWS.md: lead with the C++ refactor
+
+- The user asked to make the C++ refactor the main NEWS item, state the measured speedup and state that metric values are unchanged. Restructured the development section of `NEWS.md` into a C++ section and "Other changes". Speedups come from `benchmarks/TILES.md` (set 3 12.3–33.7×, voxels 25–337×, sets 1–2 2.9–6.6× against `aa9f66f`, cross-run ratios). The parity statement cites the maximum absolute difference of 1.8e-12 and names the echo2 label fix as the only intended change. Documentation only; no checks run.
+
+## 2026-12-13 — README benchmark figures from the C++ build
+
+- The user asked to update the README benchmark graphs to use the new C++ functions. The tracked Megaplot data predated the real-tile follow-up optimizations, so the Megaplot benchmark was rerun. `3bed7dc` was installed into the ignored `benchmarks/results/ontransects/lib-head`, and `benchmark.R megaplot` was run sequentially against it and `lib-legacy` (`aa9f66f`, legacy echo2) on the shared Linux host (Xeon Gold 5218, R 4.6.1, lidR 4.3.4, load about 5). All 36 preflights passed, with a maximum absolute difference of 1.775e-13. Original/C++ medians: set 3 15.94/0.79 s, set 2 1.08/0.29 s, set 1 0.70/0.23 s, voxels 11.93/0.091 s, texture 8.10/0.74 s, HOME 1.24/0.057 s. Raw results are in the ignored `benchmarks/results/megaplot-3674254843f08` (original) and `megaplot-3692936cc9540a` (C++).
+- Added the tracked `benchmarks/megaplot-linux.csv`. `README.rmd` now draws two ggplot2 lollipop charts from it, with original R and C++ points and speedup labels (individual metrics and sets). Rendered `README.md`, `man/figures/benchmark-metrics-1.svg` and `man/figures/benchmark-sets-1.svg`. Removed the historical `man/figures/unnamed-chunk-{4,5}-1.svg`. The local pandoc inserted blank lines into the trailing HTML comment block, so that block was restored from the previous `README.md`.
+- Documented the data in `benchmarks/README.md` ("README figures") and updated the historical-figures note in `PLAN.md`. No package code changed and no tests were run. Nothing committed.
+
+## 2026-12-13 — Pre-PR review: CI failure diagnosed
+
+- Hosted R CMD check run 49151932123 for `3bed7dc` failed on ubuntu-latest (x86_64) and macos-latest (arm64) and passed on both Windows lanes, including R 4.2.0. Four voxel parity tests failed, all with 0.3 m voxels: `test-phase1.R:68` case 2, `test-phase8.R:69`, and `test-phase8.R:111` dense and sparse. Both locally built variants passed (`load_all()` and the default `-O2` install).
+- Reproduced the identical failures locally by installing with `-O2 -mfma -ffp-contract=fast`. Cause: `regular_axis()` in `src/voxels.cpp` computes `from + j * by`, which compilers may contract to an FMA. R's `seq.default()` rounds the product and the sum separately, so some grid coordinates differ by one ulp and the grid-union counts change. The fix needs to stop contraction there, either in code or with `-ffp-contract=off`, plus a check for other contraction-sensitive expressions. Not yet implemented; awaiting the user's go-ahead.
+- Other pre-PR items: commit the pending docs and figures, then decide on the version number (0.1.5 now, candidate 0.2.0 in PLAN.md) and the matching NEWS heading and README text.
+
+## 2026-12-13 — FMA fix in voxel axes and 0.2.0 version bump
+
+- The user approved the voxel CI fix, version 0.2.0 and a local commit. In `regular_axis()` (`src/voxels.cpp`), `j * by` is now stored in a `volatile` double before `from` is added. This keeps the two roundings of `seq.default()` and stops FMA contraction. Applied in code rather than with a `-ffp-contract=off` Makevars flag, to avoid non-portable compiler flags.
+- Audit: a build with `-O2 -mfma -ffp-contract=fast` failed only the four voxel tests before the fix. After the fix it passed the full suite (2,390 expectations, 0 failures and 0 skips), so no other contraction-sensitive parity was found. `devtools::test()` on the normal build passed with the same totals. `R CMD build` and `R CMD check --no-manual` of 0.2.0 gave 0 errors, 0 warnings and the 2 existing notes (LICENSE and `:::` imports).
+- Version: `DESCRIPTION` is now 0.2.0 and the NEWS heading is `lidRmetrics 0.2.0`. `README.rmd` no longer says "development version" and cites 0.2.0. Re-rendered `README.md`, restoring the trailing comment block as before.
+- Next: push `dev` when requested and confirm hosted CI is green on Ubuntu, macOS and both Windows lanes. Then tick the R 4.2.0 checkbox in PLAN.md and open the PR from `dev` to `main`.

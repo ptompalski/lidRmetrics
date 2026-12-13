@@ -7,18 +7,18 @@ Authors@R: c(
     person("Murray", "Woods", email = "", role = c("ctb")),
     person("Leonard", "Hambrecht", email = "", role = c("ctb"))
     )
-Description: Several pre-defined sets of point cloud metrics to use with the lidR package *_metric functions.
-Depends: R (>= 3.5.1)
+Description: Computes forestry metrics from airborne laser scanning point
+    clouds for use with the 'lidR' package. Individual metrics and predefined
+    sets summarize point heights, returns, canopy structure, and texture.
+Depends: R (>= 4.2.0)
 License: GPL-3
 Encoding: UTF-8
-LazyData: true
 Imports:
     lidR,
     data.table,
     dplyr,
     tidyr,
     rlas,
-    magrittr,
     lazyeval,
     glue,
     Rcpp

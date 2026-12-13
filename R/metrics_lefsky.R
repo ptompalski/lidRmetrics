@@ -28,15 +28,15 @@ metrics_lefsky <- function(x, y, z, n) {
   
   dvox <-  data.table::data.table(X=x, Y=y, Z=z, n=n)
   
-  dvox_top <- dvox %>% 
-    dplyr::filter(!is.na(n)) %>%
-    dplyr::group_by(X, Y) %>%
+  dvox_top <- dvox |>
+    dplyr::filter(!is.na(n)) |>
+    dplyr::group_by(X, Y) |>
     dplyr::summarise(Zmax = max(Z), .groups = "keep")
   
   
-  vox_stats <- dvox %>% 
-    dplyr::left_join(dvox_top, by = c("X", "Y")) %>%
-    dplyr::filter(!is.na(Zmax)) %>%
+  vox_stats <- dvox |>
+    dplyr::left_join(dvox_top, by = c("X", "Y")) |>
+    dplyr::filter(!is.na(Zmax)) |>
     dplyr::mutate(class = 
                     dplyr::case_when(
                Z > Zmax & is.na(n) ~ "OpenGapSpace",       #empty voxels above canopy
@@ -44,21 +44,22 @@ metrics_lefsky <- function(x, y, z, n) {
                Z >= 0.65 * Zmax & !is.na(n) ~ "Euphotic", # occupied voxels at or above 0.65 * Zmax
                Z < 0.65 * Zmax & !is.na(n) ~ "Oligophotic"             #filled voxels in the lower section of the canopy
                # TRUE ~ "Oligophotic"                        
-             )) %>% 
-    dplyr::group_by(class) %>%
-    dplyr::count() %>%
-    dplyr::ungroup() %>%
-    dplyr::mutate(perc = n/sum(n) * 100) %>%
+             )) |>
+    dplyr::group_by(class) |>
+    dplyr::count() |>
+    dplyr::ungroup() |>
+    dplyr::mutate(perc = n/sum(n) * 100) |>
     dplyr::select(-n)
   
   
   #ensure all classes are reported, NA if empty:
   all_classes <- c("OpenGapSpace", "ClosedGapSpace", "Euphotic", "Oligophotic")
   
-  vox_stats <- dplyr::tibble(class = all_classes) %>%
+  vox_stats <- dplyr::tibble(class = all_classes) |>
     dplyr::left_join(vox_stats, by = "class")
   
-  out <- vox_stats %>% tidyr::pivot_wider(names_from = class, values_from = perc) %>% #, names_glue = "{.value}_{class}") %>%
+  out <- vox_stats |>
+    tidyr::pivot_wider(names_from = class, values_from = perc) |>
     as.list()
   
   } else {

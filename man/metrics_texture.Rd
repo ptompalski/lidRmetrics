@@ -44,7 +44,7 @@ adjacent canopy heights using a grey-level co-occurrence matrix (GLCM).
 Canopy heights are rounded to three decimal places and remaining
   missing cells are set to zero before computing texture. With terra output
   and default GLCM settings, the native path supports ForestTools 1.0.3 and
-  GLCMTextures 0.6.3. With lidR 4.3.3, fully occupied grids at supported
+  GLCMTextures 0.6.3. With lidR 4.3.3 or 4.3.4, fully occupied grids at supported
   power-of-two resolutions can also use native canopy maxima. Eligible grids
   with gaps reuse lidR's interpolation on the canopy cell centres. Custom
   algorithms, GLCM options and unsupported configurations use lidR and

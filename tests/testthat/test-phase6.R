@@ -38,7 +38,9 @@ test_that("default texture preserves the CHM grid, height rounding and cutoff", 
 })
 
 test_that("native canopy heights match lidR's raster cell by cell", {
-  if (!identical(as.character(getNamespaceVersion("lidR")), "4.3.3")) skip("lidR 4.3.3 layout")
+  if (!as.character(getNamespaceVersion("lidR")) %in% c("4.3.3", "4.3.4")) {
+    skip("Canopy grid layouts verified for lidR 4.3.3 and 4.3.4")
+  }
   grid <- expand.grid(x = -2:2, y = -2:2)
   x <- c(grid$x + 0.1, -1, 0, 1, 2, 0, 0, 3.5)
   y <- c(grid$y + 0.1, 2, 1, 0, -1, 0, 0, 3.5)

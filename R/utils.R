@@ -14,15 +14,14 @@ create_voxels <- function(x, y, z, vox_size=1, zmin = NA) {
   
   if (!is.na(zmin)) {
     D <- D[D$Z>zmin,]
-    # D <- D %>% filter(Z >= zmin) #the culprit
   }
   
   #continue only D is not empty
   
   if(nrow(D) > 0) {
     
-    V <- D %>%
-      dplyr::group_by(X, Y, Z) %>%
+    V <- D |>
+      dplyr::group_by(X, Y, Z) |>
       dplyr::count()
     
     data.table::setDT(V)

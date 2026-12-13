@@ -34,7 +34,9 @@ test_that("rumple areas handle weighted, empty and degenerate meshes", {
 
 test_that("gapped canopy heights preserve interpolation ties and the buffered hull", {
   skip_if_not_installed("terra")
-  if (!identical(as.character(getNamespaceVersion("lidR")), "4.3.3")) skip("lidR 4.3.3 layout")
+  if (!as.character(getNamespaceVersion("lidR")) %in% c("4.3.3", "4.3.4")) {
+    skip("Canopy grid layouts verified for lidR 4.3.3 and 4.3.4")
+  }
   # The regular coordinates create equal distances at the missing cell centres.
   x <- c(0, 3, 0, 2, 0, 1, 0, 0, 3)
   y <- c(0, 0, 3, 1, 2, 0, 1, 0, 3)

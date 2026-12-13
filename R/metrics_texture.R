@@ -16,7 +16,7 @@
 #' @details Canopy heights are rounded to three decimal places and remaining
 #'   missing cells are set to zero before computing texture. With terra output
 #'   and default GLCM settings, the native path supports ForestTools 1.0.3 and
-#'   GLCMTextures 0.6.3. With lidR 4.3.3, fully occupied grids at supported
+#'   GLCMTextures 0.6.3. With lidR 4.3.3 or 4.3.4, fully occupied grids at supported
 #'   power-of-two resolutions can also use native canopy maxima. Eligible grids
 #'   with gaps reuse lidR's interpolation on the canopy cell centres. Custom
 #'   algorithms, GLCM options and unsupported configurations use lidR and
@@ -45,7 +45,7 @@ metrics_texture <- function(x, y, z, pixel_size, zmin=NA, chm_algorithm = NULL, 
     identical(getOption("lidR.raster.default"), "terra")
   if (native && height_scalar(pixel_size) && (is.na(zmin) || height_scalar(zmin)) &&
       is.null(attributes(x)) && is.null(attributes(y)) && is.null(attributes(z)) &&
-      identical(as.character(version), "4.3.3")) {
+      as.character(version) %in% c("4.3.3", "4.3.4")) {
     # The lidR raster path emits interpolation progress in verbose/debug mode.
     allow_gaps <- identical(getOption("lidR.verbose"), FALSE) &&
       identical(getOption("lidR.debug"), FALSE)

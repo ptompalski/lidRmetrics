@@ -6,7 +6,7 @@
 \alias{lidRmetrics-package}
 \title{lidRmetrics: Additional Metric Functions for the lidR Package}
 \description{
-Several pre-defined sets of point cloud metrics to use with the lidR package *_metric functions.
+Computes forestry metrics from airborne laser scanning point clouds for use with the 'lidR' package. Individual metrics and predefined sets summarize point heights, returns, canopy structure, and texture.
 }
 \details{
 The metric functions accept point attributes as vectors. Pass

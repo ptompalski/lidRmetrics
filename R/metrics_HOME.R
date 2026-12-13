@@ -44,10 +44,10 @@ metrics_HOME_legacy <- function(z, i, zmin) {
     D <- dplyr::filter(D, z > zmin)
   }
   
-  D <- dplyr::arrange(D, z) %>%
-    dplyr::mutate(int_csum1 = cumsum(i)) %>%
-    dplyr::arrange(-z) %>%
-    dplyr::mutate(int_csum2 = cumsum(i)) %>%
+  D <- dplyr::arrange(D, z) |>
+    dplyr::mutate(int_csum1 = cumsum(i)) |>
+    dplyr::arrange(-z) |>
+    dplyr::mutate(int_csum2 = cumsum(i)) |>
     dplyr::mutate(delta_int_csum = abs(int_csum1 - int_csum2))
   
   return(list(HOME = D[which.min(D$delta_int_csum),"z"]))

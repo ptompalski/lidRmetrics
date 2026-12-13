@@ -1,11 +1,16 @@
 # lidRmetrics (development)
 
+- Raised the minimum supported R version to 4.2.0.
+- Replaced internal pipes with base R `|>` and removed the `%>%` re-export
+  and direct magrittr dependency. Scripts that use `%>%` through lidRmetrics
+  can switch to `|>` or load magrittr explicitly.
 - Added C++17 implementations for common height, return, profile and voxel
   metrics. The sets reuse shared calculations. Rumple and texture also use
   native paths for supported inputs and retain the lidR and ForestTools paths
   for other configurations.
 - Sped up rumple scoring on the existing Delaunay mesh, default texture on
   supported grids with gaps, and the histogram of rounded voxel heights.
+  The canopy and rumple scoring optimizations support lidR 4.3.3 and 4.3.4.
   See the [Megaplot benchmark chart](benchmarks/megaplot-processing-times.svg)
   for the measured runtimes of the original R and C++ implementations.
 - Fixed `metrics_echo2()` and its outputs in `metrics_set2()` and

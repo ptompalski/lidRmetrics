@@ -25,6 +25,8 @@ knitr::opts_chunk$set(
   
 # lidRmetrics
 
+[![R CMD check](https://github.com/ptompalski/lidRmetrics/actions/workflows/R-CMD-check.yaml/badge.svg?branch=dev)](https://github.com/ptompalski/lidRmetrics/actions/workflows/R-CMD-check.yaml)
+
 Additional point cloud metrics for use with *_metric functions in the [`lidR`](https://github.com/r-lidar/lidR) package. 
 
 The package serves as a companion to the `lidR` package and offers a variety of functions for calculating different types of point cloud metrics. These include `metrics_basic()` for basic information about the point cloud, `metrics_percentiles()` for height percentiles, `metrics_percabove()` and `metrics_dispersion()` for characterizing the vertical structure. Additionally, `metrics_echo()` and `metrics_echo2()` provide information on the number and proportion of different return types, while `metrics_interval()` calculates the percentage of points by horizontal layers. More complex metrics such as `metrics_kde` and `metrics_voxels()` are also included. A comprehensive list of metrics and their corresponding functions can be found in the table below.
@@ -41,6 +43,10 @@ install.packages("pak") # If not already installed
 pak::pak("ptompalski/lidRmetrics")
 library(lidRmetrics)
 ```
+
+This development version requires R 4.2.0 or newer. Install `Lmoments` to
+use the three bundled metric sets and `geometry` for rumple, including set 3.
+`metrics_texture()` uses `ForestTools`.
 
 
 ## Example usage
@@ -149,16 +155,17 @@ M. Woods, K. Lim, and P. Treitz. Predicting forest stand variables from LiDAR da
 
 #### Interval metrics - `metrics_interval()`
 
-Interval metrics - proportion of returns between specified elevation intervals. Default intervals are: 0, 0.15, 2, 5, 10, 20, and 30. 
+The default breaks are 0, 0.15, 2, 5, 10, 20, and 30 metres. Outputs are
+percentages. By default, each bin includes its lower boundary.
 
-- `pz_below_0` - proportion of returns below 0
-- `pz_0.0.15`  - proportion of returns between 0 and 0.15 m
-- `pz_0.15.2`
-- `pz_2.5`
-- `pz_5.10`
-- `pz_10.20`
-- `pz_20.30`
-- `pz_above_30` - proportion of returns above 30 
+- `pz_below_0` - percentage of returns below 0 m
+- `pz_0-0.15` - percentage of returns from 0 m up to 0.15 m
+- `pz_0.15-2`
+- `pz_2-5`
+- `pz_5-10`
+- `pz_10-20`
+- `pz_20-30`
+- `pz_above_30` - percentage of returns at or above 30 m
 
 
 #### Number and proportion of returns by echo types - `metrics_echo()` 
@@ -233,45 +240,17 @@ Requires the {ForestTools} package (https://github.com/andrew-plowright/ForestTo
 
 ## Benchmarking
 
-The processing time required for each function in the package varies, sometimes significantly, depending on the calculations involved. The figure below presents the average processing time for each `metrics_*` function included in the package. This benchmark was conducted using the "Megaplot.laz" dataset from the `lidR` package, with iterative calls to the `pixel_metrics()` function. It's important to note that the results of this benchmark are dependent on the workstation's specifications and should be considered as a relative indication of the processing time required.
+The [Phase 8 benchmark](https://github.com/ptompalski/lidRmetrics/blob/87889f8/benchmarks/megaplot-processing-times.svg)
+compares median runtimes for 15 individual metrics and three sets, using
+`lidR::pixel_metrics()` on 20 m cells in `Megaplot.laz`. The
+[benchmark methods](https://github.com/ptompalski/lidRmetrics/blob/87889f8/benchmarks/README.md#megaplot-processing-time-figure)
+describe how to reproduce the comparison.
 
+The historical plots below show timings from the original R implementation.
 
+![Historical timings for individual metrics](man/figures/unnamed-chunk-4-1.svg)
 
-```{r, warning=F, echo=F, message=F}
-library(tidyverse)
-library(bench)
-bm2 <- read_csv("results_benchmark.csv")
-bm2$median <- bench::as_bench_time(bm2$median)
-bm2 <- bm2 %>% mutate(id = fct_rev(factor(id)))
-
-
-ggplot(bm2, aes(id, median)) + 
-  geom_point() +
-  geom_segment( aes(x=id, xend=id, y=0, yend=median))+ 
-  coord_flip()+
-  bench::scale_y_bench_time(breaks=c(0.1,0.5,1,2,5,10,20))+
-  theme_light()+
-  theme(axis.title = element_blank(),
-        panel.grid = element_blank())
-
-```
-
-The figure below presents the average processing time for each `metrics_set*` function.
-
-```{r, warning=F, echo=F, message=F, fig.height=2}
-bm3 <- read_csv("results_benchmark_sets.csv")
-bm3$median <- bench::as_bench_time(bm3$median)
-bm3 <- bm3 %>% mutate(id = fct_rev(factor(id)))
-
-ggplot(bm3, aes(id, median)) + 
-  geom_point() +
-  geom_segment( aes(x=id, xend=id, y=0, yend=median))+ 
-  coord_flip()+
-  bench::scale_y_bench_time(breaks=c(0.1,1,2,5,10,15))+
-  theme_light()+
-  theme(axis.title = element_blank(),
-        panel.grid = element_blank())
-```
+![Historical timings for metric sets](man/figures/unnamed-chunk-5-1.svg)
 
 
 

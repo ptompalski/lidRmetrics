@@ -80,11 +80,11 @@ metrics_voxels_legacy <- function(x, y, z, vox_size, zmin) {
       vFRall <- nrow(vox_filled) / nrow(vox) * 100
       
       #FR under canopy (limit the filling ratio calculations with the top of the canopy)
-      vox2 <- vox %>%
-        dplyr::filter(!is.na(n)) %>%         #remove empty voxels
-        dplyr::group_by(X, Y) %>%             #for each X and Y...
-        dplyr::summarise(zmax = max(Z), .groups = "keep") %>%   #...find the highest voxel
-        dplyr::right_join(vox, by=c("X", "Y")) %>%            #combine with original voxel data
+      vox2 <- vox |>
+        dplyr::filter(!is.na(n)) |>         #remove empty voxels
+        dplyr::group_by(X, Y) |>             #for each X and Y...
+        dplyr::summarise(zmax = max(Z), .groups = "keep") |>   #...find the highest voxel
+        dplyr::right_join(vox, by=c("X", "Y")) |>            #combine with original voxel data
         dplyr::filter(Z <= zmax)              #remove empty voxels above canopy
       
       vFRcanopy <- nrow(vox2[!is.na(vox2$n),])  / nrow(vox2) * 100

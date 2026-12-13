@@ -17,7 +17,7 @@ legacy_metrics <- function(path, correct_echo2 = FALSE) {
   bindings$IQR <- stats::IQR
   bindings$median <- stats::median
   bindings$sd <- stats::sd
-  bindings[["%>%"]] <- magrittr::`%>%`
+  bindings[["%>%"]] <- dplyr::`%>%`
   delayedAssign("LAS", lidR::LAS, assign.env = bindings)
   delayedAssign("entropy", lidR::entropy, assign.env = bindings)
   delayedAssign("VCI", lidR::VCI, assign.env = bindings)

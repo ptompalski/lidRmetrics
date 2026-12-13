@@ -36,8 +36,8 @@ metrics_rumple <- function(x, y, z, pixel_size, zmin=NA) {
   if (height_scalar(pixel_size) &&
       is.null(attributes(x)) && is.null(attributes(y)) && is.null(attributes(z))) {
     version <- getNamespaceVersion("lidR")
-    native_score <- identical(as.character(version), "4.3.3")
-    if (native_score || utils::compareVersion(version, "4.3.3") >= 0L) {
+    native_score <- as.character(version) %in% c("4.3.3", "4.3.4")
+    if (utils::compareVersion(version, "4.3.3") >= 0L) {
       selected <- rumple_indices_cpp(x, y, z, pixel_size)
       if (!is.null(selected)) {
         return(list(rumple = rumple_score(x[selected], y[selected], z[selected], native_score)))

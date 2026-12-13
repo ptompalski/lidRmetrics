@@ -76,7 +76,7 @@ For HOME, descending accumulation must preserve the input order within tied heig
 
 The sparse voxel representation stores occupied rounded XYZ coordinates and tracks inclusive bounds. It derives the grid size from axis lengths with widened multiplication and counts the spaces above and below canopy using column tops. Lefsky and FRcanopy exclude entirely empty columns. The occupied heights supply the histogram without constructing empty voxels. A 20 x 20 x 40 m nominal grid has 16,000 cells at 1 m and 1,024,000 at 0.25 m, depending on alignment and extent.
 
-Potential dependency changes: add Rcpp (Imports/LinkingTo, generated registration), testthat/bench and development tooling as needed. Remove dplyr, tidyr, lazyeval, glue, data.table, rlas, Lmoments only as usages disappear. Keep lidR initially, ForestTools for texture fallback, and preserve exported %>% if compatibility requires magrittr. Verify R >= 3.5.1 compatibility or explicitly propose a change; do not silently raise it. Check direct imports and generated files with R CMD check.
+Potential dependency changes: add Rcpp (Imports/LinkingTo, generated registration), testthat/bench and development tooling as needed. Remove dplyr, tidyr, lazyeval, glue, data.table, rlas, Lmoments only as usages disappear. Keep lidR and ForestTools for texture fallback. Check direct imports and generated files with R CMD check.
 
 ## 4. Performance hypotheses and baseline
 
@@ -321,7 +321,8 @@ notes. [Phase 6 results](benchmarks/PHASE6.md)
 
 - [x] Extend the full test suite to achieve 100% line coverage in both R and C++ package code. Exercise normal inputs, edge cases, errors, legacy fallbacks and lidR integration. Record reproducible coverage commands and per-file results.
 - [x] Document every function consistently. Describe its purpose, inputs, defaults, units, outputs and edge-case behaviour. Include a runnable example and cite the relevant scientific method, algorithm or implementation source. Use roxygen2 for public R help and source documentation for internal R and C++ functions. Check formula shortcuts, metric sets and vignettes against the same definitions.
-- [ ] Run the full suite and `R CMD check` with examples enabled. Verify CI on Linux, Windows and macOS and test the declared minimum R version.
+- [x] Run the full suite and `R CMD check` with examples enabled. Verify CI on Linux, Windows and macOS for the Phase 8 commit.
+- [ ] Verify the new R 4.2.0 minimum with compatible dependencies and Rtools42 in CI.
 - [x] Review dependencies, confirm GPL-3 notices and attribution, and update `NEWS.md` with approved behaviour changes and migration implications. Consolidate the reproducible performance results.
 
 Phase 7 is complete when the full suite passes, the R and C++ coverage reports
@@ -336,10 +337,8 @@ limit. See the [per-file results and reproduction commands](benchmarks/PHASE7.md
 
 Windows `R CMD check --no-manual` passed 2,252 expectations, all examples
 and the vignette with zero errors, zero warnings and two existing notes.
-The last pushed commit (`54f8ccf`) passed the Linux, Windows and macOS checks in
-[GitHub Actions run 49038977065](https://github.com/ptompalski/lidRmetrics/actions/runs/49038977065).
-Hosted checks for the Phase 7 worktree and a check at the declared R 3.5.1
-minimum remain pending. The [performance summary](benchmarks/PERFORMANCE.md)
+The Phase 8 commit passed the hosted Linux, Windows and macOS checks. See
+Phase 8 below for the run and dependency versions. The [performance summary](benchmarks/PERFORMANCE.md)
 collects the measured results. The Phase 7 smoke run passed all nine cases.
 
 ### Phase 8 — Optimize the existing R workflow
@@ -381,8 +380,19 @@ unsupported bins. Both builds passed all 72 vector, raster and catalog
 comparisons. At 1 m, Megaplot texture fell from 2.85 to 0.36 s. At 0.25 m,
 Megaplot rumple fell from 599 to 391 ms and texture peak working set fell
 from 721.50 to 687.36 MiB. Windows `R CMD check --no-manual` passed 2,304
-expectations with zero errors, zero warnings and two notes. Hosted checks
-for this source and verification at the declared minimum R remain pending.
+expectations with zero errors, zero warnings and two notes. Commit `87889f8`
+passed [GitHub Actions run 49056900239](https://github.com/ptompalski/lidRmetrics/actions/runs/49056900239)
+on Linux, Windows and macOS with lidR 4.3.4. Each job reported 2,254 passing
+expectations and two skipped tests specific to the lidR 4.3.3 canopy layout.
+The release follow-up adds lidR 4.3.4 to the verified versions for native
+canopy generation and rumple scoring. The compatibility fallbacks cover
+other versions.
+
+A Windows covr 4.1.0 run on `87889f8` with lidR 4.3.3 and the regular
+test suite measured 649 of 653 R lines and 978 of 982 C++ lines, or
+99.51% combined. These totals cover package code under `R/` and `src/`.
+The opt-in long-vector test was disabled. The Phase 7 coverage numbers
+above describe the earlier source and its opt-in suite.
 [Phase 8 results](benchmarks/PHASE8.md)
 
 The [standalone dumbbell chart](benchmarks/megaplot-processing-times.svg) covers every public
@@ -400,6 +410,8 @@ Acceptance: separate agreed scope, integration design and measured tests. At aud
 
 - Chosen direction: refactor lidRmetrics first with portable C++ and Rcpp; lasR integration later.
 - Preserve current scientific outputs as default until explicitly approved changes.
+- Declare R 4.2.0 as the minimum. It aligns with ForestTools 1.0.3 and the start of the Windows UCRT toolchain. Keep the latest-R three-platform checks and add a Windows job for the exact floor.
+- Use base R `|>` in package code and retire the `%>%` re-export with the direct magrittr dependency. The frozen reference continues to use the original operator via dplyr.
 - Phase 0 measured 46.4 ms and 17.3 MB of R allocation for the 1 m voxel case, versus 820 ms and 679 MB at 0.25 m on the same inputs. The Windows baseline and method are in [benchmarks/BASELINE.md](benchmarks/BASELINE.md).
 - The pinned source lives under `tests/testthat/fixtures/legacy/`. It runs independently of the working package and shares the installed dependency versions, so dependency upgrades need separate comparison. The reference formulas explicitly bind to the fixture because lidR 4.3.3 deparses formulas before evaluation.
 - Windows toolchain verified with R 4.6.1, Rtools45 (GCC 14.3.0), and Rcpp 1.1.2. A temporary Rcpp package built in C++17 mode with `R CMD INSTALL`, loaded successfully, and returned the expected value.

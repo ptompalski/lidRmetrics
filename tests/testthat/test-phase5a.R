@@ -60,8 +60,8 @@ test_that("standalone rumple preserves the score, cutoff, and result schema", {
   z <- c(z, z[2], z[2], -1)
   for (pixel_size in c(0.3, 1, 1.25)) {
     for (zmin in c(-1, 0, z[2], max(z), Inf)) {
-      expect_identical(without_warnings(metrics_rumple(x, y, z, pixel_size, zmin)),
-                       without_warnings(legacy(x, y, z, pixel_size, zmin)))
+      expect_legacy(metrics_rumple(x, y, z, pixel_size, zmin),
+                    legacy(x, y, z, pixel_size, zmin))
     }
   }
   expect_identical(metrics_rumple(x[1:2], y[1:2], z[1:2], 1), list(rumple = NA_real_))

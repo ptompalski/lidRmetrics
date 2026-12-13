@@ -57,7 +57,15 @@ test_that("core wrappers agree with the reference on ties, types and legacy case
   expect_legacy(metrics_percabove(c(0, 2, NA, Inf), c(2, Inf), zmin = -Inf),
                 legacy$metrics_percabove(c(0, 2, NA, Inf), c(2, Inf), zmin = -Inf))
   expect_legacy(metrics_canopydensity(1:4, 2.5), legacy$metrics_canopydensity(1:4, 2.5))
-  expect_legacy(metrics_Lmoments(c(1, 2, 3, NA_real_)), legacy$metrics_Lmoments(c(1, 2, 3, NA_real_)))
+  # Older Lmoments versions can error on NA. Preserve the upstream outcome.
+  lmoments_outcome <- function(expr) {
+    without_warnings(tryCatch(expr, error = function(error) {
+      list(class = class(error), message = conditionMessage(error))
+    }))
+  }
+  z <- c(1, 2, 3, NA_real_)
+  expect_identical(lmoments_outcome(metrics_Lmoments(z)),
+                   lmoments_outcome(legacy$metrics_Lmoments(z)))
   expect_error(metrics_percentiles(c(1, Inf, NA_real_)), "missing values")
   expect_error(metrics_canopydensity(1:4, 1), "names")
   expect_error(suppressWarnings(metrics_canopydensity(c(-1L, .Machine$integer.max))),

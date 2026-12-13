@@ -5,11 +5,12 @@ test_that("default texture matches a hand-computed vertical co-occurrence matrix
   # The two vertical pairs each join grey levels 0 and 31.
   actual <- metrics_texture(c(0.1, 1.1, 0.1, 1.1), c(0.1, 0.1, 1.1, 1.1),
                             c(0, 0, 1, 1), 1)
-  expect_equal(actual, list(glcm_contrast = 31^2, glcm_dissimilarity = 31,
-                            glcm_homogeneity = 1 / (1 + 31^2), glcm_ASM = 0.5,
-                            glcm_entropy = log(2), glcm_mean = 15.5,
-                            glcm_variance = 15.5^2, glcm_correlation = -1),
-               tolerance = 1e-12)
+  expected <- list(glcm_contrast = 31^2, glcm_dissimilarity = 31,
+                   glcm_homogeneity = 1 / (1 + 31^2), glcm_ASM = 0.5,
+                   glcm_entropy = log(2), glcm_mean = 15.5,
+                   glcm_variance = 15.5^2, glcm_correlation = -1)
+  # Older GLCMTextures versions report additional statistics such as sum average.
+  expect_equal(actual[names(expected)], expected, tolerance = 1e-12)
 })
 
 test_that("default texture preserves the CHM grid, height rounding and cutoff", {

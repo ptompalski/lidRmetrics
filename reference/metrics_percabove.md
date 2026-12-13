@@ -1,7 +1,7 @@
-# Percent of points above threshold
+# Percent of points above height thresholds
 
-Calculates percentage of points above specified threshold heights and
-mean height.
+Count the retained points strictly above their mean height and above
+each requested height threshold.
 
 ## Usage
 
@@ -19,33 +19,46 @@ An object of class `formula` of length 2.
 
 - z:
 
-  Z coordinate of the point cloud (point heights)
+  Numeric point heights in metres, typically normalized heights above
+  ground.
 
 - threshold:
 
-  Numeric. Threshold height(s). Default = c(2, 5).
+  Numeric vector of positive thresholds in metres. The default
+  thresholds are 2 and 5 metres.
 
 - zmin:
 
-  numeric. Minimum `z` value. If set, `z` values (heights) below are
-  ignored in calculations.
+  Optional height cutoff in metres. The default, `NA`, uses all heights.
+  A supplied cutoff retains only heights strictly greater than `zmin`.
 
 ## Value
 
-A list. Percent of points above mean and above threshold value(s).
+A named list of percentages over the retained points. `pzabovemean` is
+followed by one `pzabove<threshold>` per threshold in input order. An
+empty selection has a zero denominator and yields `NaN`.
+
+## References
+
+The package's threshold-count definition uses strict greater-than
+comparisons, as in lidR's point-count metrics. See
+[`stdmetrics`](https://rdrr.io/pkg/lidR/man/stdmetrics.html).
+
+## See also
+
+Use `.metrics_percabove` as a lidR formula with default arguments.
 
 ## Examples
 
 ``` r
-library(lidR)
-library(lidRmetrics)
-LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
+metrics_percabove(c(0, 2, 3, 5, 8), threshold = c(2, 5))
+#> $pzabovemean
+#> [1] 40
 #> 
-                                                                                
-
-
-m1 <- cloud_metrics(las, ~metrics_percabove(z = Z))
-
-m2 <- pixel_metrics(las, ~metrics_percabove(z = Z, zmin = 2), res = 20)
+#> $pzabove2
+#> [1] 60
+#> 
+#> $pzabove5
+#> [1] 20
+#> 
 ```

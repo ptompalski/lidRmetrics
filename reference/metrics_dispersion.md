@@ -1,6 +1,7 @@
-# Dispersion metrics
+# Height dispersion and vertical complexity
 
-Metrics characterizing the dispersion of point heights
+Summarize height spread and the distribution of returns among vertical
+layers.
 
 ## Usage
 
@@ -18,54 +19,67 @@ An object of class `formula` of length 2.
 
 - z:
 
-  Z coordinate of the point cloud (point heights)
+  Numeric point heights in metres, typically normalized heights above
+  ground.
 
 - dz:
 
-  Numeric. Layer thickness to use when calculating entropy and VCI.
+  Layer thickness in metres for entropy and VCI. The default is 1.
 
 - zmin:
 
-  numeric. Minimum `z` value. If set, `z` values (heights) below are
-  ignored in calculations.
+  Optional height cutoff in metres. The default, `NA`, uses all heights.
+  A supplied cutoff retains only heights strictly greater than `zmin`.
 
 - zmax:
 
-  Numeric. Maximum elevation for an entropy normalized to zmax.
+  Upper height limit in metres for VCI. The default, `NA`, omits VCI.
 
 ## Value
 
-A list. Calculated metrics include:
-
-- `ziqr` interquartile distance
-
-- `zMADmean` mean absolute deviation (MAD) around the mean
-
-- `zMADmedian` mean absolute deviation (MAD) around the median
-
-- `CRR` canopy relief ratio
-
-- `zentropy` entropy
-
-- `VCI` vertical complexity index. Optional - calculated only if the
-  `zmax` parameter is provided.
+A named list with interquartile range (`ziqr`), mean absolute deviation
+around the mean (`zMADmean`), and unscaled median absolute deviation
+around the median (`zMADmedian`), all in metres. It also contains the
+dimensionless canopy relief ratio (`CRR`), normalized entropy
+(`zentropy`) and, when requested, vertical complexity index (`VCI`).
 
 ## Details
 
-When calculating `zentropy` and `VCI`, `z` values below 0 are removed.
+The canopy relief ratio is (mean - minimum) / (maximum - minimum).
+Entropy and VCI use strictly positive heights. Entropy derives its upper
+limit from the data and VCI uses `zmax`. Empty selections give missing
+values. A constant height makes the relief ratio undefined.
+
+## References
+
+[`entropy`](https://rdrr.io/pkg/lidR/man/nstdmetrics.html) and
+[`VCI`](https://rdrr.io/pkg/lidR/man/nstdmetrics.html) describe the
+profile definitions and references.
+
+## See also
+
+Use `.metrics_dispersion` as a lidR formula with default arguments.
 
 ## Examples
 
 ``` r
-library(lidR)
-library(lidRmetrics)
-LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
+metrics_dispersion(c(-1, 0, 1, 2, 3, 5), dz = 1, zmax = 6)
+#> $ziqr
+#> [1] 2.5
 #> 
-                                                                                
-
-
-m1 <- cloud_metrics(las, ~metrics_dispersion(z = Z))
-
-m2 <- pixel_metrics(las, ~metrics_dispersion(z = Z, dz = 2, zmax = 30), res = 20)
+#> $zMADmean
+#> [1] 1.666667
+#> 
+#> $zMADmedian
+#> [1] 1.5
+#> 
+#> $CRR
+#> [1] 0.4444444
+#> 
+#> $zentropy
+#> [1] 0.6826062
+#> 
+#> $VCI
+#> [1] 0.7737056
+#> 
 ```

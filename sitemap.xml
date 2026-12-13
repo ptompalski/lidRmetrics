@@ -1,12 +1,17 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
 <url><loc>https://ptompalski.github.io/lidRmetrics/404.html</loc></url>
+<url><loc>https://ptompalski.github.io/lidRmetrics/AGENTS.html</loc></url>
 <url><loc>https://ptompalski.github.io/lidRmetrics/LICENSE-text.html</loc></url>
+<url><loc>https://ptompalski.github.io/lidRmetrics/PLAN.html</loc></url>
+<url><loc>https://ptompalski.github.io/lidRmetrics/WORK_JOURNAL.html</loc></url>
 <url><loc>https://ptompalski.github.io/lidRmetrics/articles/Custom_metric_sets.html</loc></url>
 <url><loc>https://ptompalski.github.io/lidRmetrics/articles/index.html</loc></url>
 <url><loc>https://ptompalski.github.io/lidRmetrics/authors.html</loc></url>
 <url><loc>https://ptompalski.github.io/lidRmetrics/index.html</loc></url>
 <url><loc>https://ptompalski.github.io/lidRmetrics/news/index.html</loc></url>
+<url><loc>https://ptompalski.github.io/lidRmetrics/plan_metrics_complexity.html</loc></url>
 <url><loc>https://ptompalski.github.io/lidRmetrics/reference/index.html</loc></url>
+<url><loc>https://ptompalski.github.io/lidRmetrics/reference/lidRmetrics-package.html</loc></url>
 <url><loc>https://ptompalski.github.io/lidRmetrics/reference/metrics_HOME.html</loc></url>
 <url><loc>https://ptompalski.github.io/lidRmetrics/reference/metrics_Lmoments.html</loc></url>
 <url><loc>https://ptompalski.github.io/lidRmetrics/reference/metrics_basic.html</loc></url>
@@ -24,6 +29,5 @@
 <url><loc>https://ptompalski.github.io/lidRmetrics/reference/metrics_sets.html</loc></url>
 <url><loc>https://ptompalski.github.io/lidRmetrics/reference/metrics_texture.html</loc></url>
 <url><loc>https://ptompalski.github.io/lidRmetrics/reference/metrics_voxels.html</loc></url>
-<url><loc>https://ptompalski.github.io/lidRmetrics/reference/pipe.html</loc></url>
 </urlset>
 

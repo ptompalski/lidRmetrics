@@ -1,8 +1,7 @@
-# LAD metrics
+# Leaf area density metrics
 
-Metrics based on the leaf area density.
-[`lidR::LAD()`](https://rdrr.io/pkg/lidR/man/nstdmetrics.html) used to
-calculate the leaf area density.
+Summarize the leaf area density (LAD) profile estimated from point
+heights.
 
 ## Usage
 
@@ -20,41 +19,61 @@ An object of class `formula` of length 2.
 
 - z:
 
-  Z coordinate of the point cloud (point heights)
+  Numeric point heights in metres, typically normalized heights above
+  ground.
 
 - zmin:
 
-  numeric. Minimum `z` value. If set, `z` values (heights) below are
-  ignored in calculations.
+  Optional height cutoff in metres. The default, `NA`, uses all heights.
+  A supplied cutoff retains only heights strictly greater than `zmin`.
 
 - dz:
 
-  numeric. The thickness of the layers used (height bin)
+  Layer thickness in metres. The default is 1.
 
 - k:
 
-  numeric. is the extinction coefficient
+  Extinction coefficient. The default is 0.5.
 
 - z0:
 
-  numeric. The bottom limit of the profile
+  Lower limit for the profile in metres. The default is 2.
 
 ## Value
 
-A list. `lad_min`, `lad_max`, `lad_mean`, `lad_cv`, and `lad_sum`.
+A named list containing the minimum, maximum, mean and sum of layer LAD
+values (`lad_min`, `lad_max`, `lad_mean`, `lad_sum`) and the coefficient
+of variation (`lad_cv`, a fraction). LAD has units of leaf area per unit
+volume. The sum adds layer densities directly. Selections with at most
+two points yield missing values. With no usable layers, the result
+follows the empty or missing profile conventions of the implementation.
+
+## References
+
+[`LAD`](https://rdrr.io/pkg/lidR/man/nstdmetrics.html) describes the
+profile, including its extinction coefficient and method references.
+
+## See also
+
+Use `.metrics_lad` as a lidR formula with default arguments.
 
 ## Examples
 
 ``` r
-library(lidR)
-library(lidRmetrics)
-LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
+metrics_lad(c(0, 1, 2, 3, 4, 5, 6))
+#> $lad_min
+#> [1] 0.3083014
 #> 
-                                                                                
-
-
-m1 <- cloud_metrics(las, ~metrics_lad(z = Z))
-
-m2 <- pixel_metrics(las, ~metrics_lad(z = Z), res = 20)
+#> $lad_max
+#> [1] 0.5753641
+#> 
+#> $lad_mean
+#> [1] 0.4236489
+#> 
+#> $lad_cv
+#> [1] 0.2736377
+#> 
+#> $lad_sum
+#> [1] 1.694596
+#> 
 ```

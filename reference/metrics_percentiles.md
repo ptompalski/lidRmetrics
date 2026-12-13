@@ -1,6 +1,7 @@
-# Percentiles
+# Height percentiles
 
-Percentiles of point heights
+Calculate the 1st, every fifth from the 5th to the 95th, and the 99th
+percentiles of the retained heights.
 
 ## Usage
 
@@ -18,32 +19,94 @@ An object of class `formula` of length 2.
 
 - z:
 
-  Z coordinate of the point cloud (point heights)
+  Numeric point heights in metres, typically normalized heights above
+  ground.
 
 - zmin:
 
-  numeric. Minimum `z` value. If set, `z` values (heights) below are
-  ignored in calculations.
+  Optional height cutoff in metres. The default, `NA`, uses all heights.
+  A supplied cutoff retains only heights strictly greater than `zmin`.
 
 ## Value
 
-A list. Set of height percentiles including: `zq1`, `zq5`, `zq10`,
-`zq15`, `zq20`, `zq25`, `zq30`, `zq35`, `zq40`, `zq45`, `zq50`, `zq55`,
-`zq60`, `zq65`, `zq70`, `zq75`, `zq80`, `zq85`, `zq90`, `zq95`, and
-`zq99`.
+A named list of heights in metres, in percentile order from `zq1` to
+`zq99`. An empty selection yields missing values. Missing heights can
+cause the quantile calculation to fail.
+
+## References
+
+R's [`quantile`](https://rdrr.io/r/stats/quantile.html), using its type
+7 interpolation.
+
+## See also
+
+Use `.metrics_percentiles` as a lidR formula with default arguments.
 
 ## Examples
 
 ``` r
-library(lidR)
-library(lidRmetrics)
-LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
+metrics_percentiles(c(0, 1, 2, 3, 4), zmin = 0)
+#> $zq1
+#> [1] 1.03
 #> 
-                                                                                
-
-
-m1 <- cloud_metrics(las, ~metrics_percentiles(z = Z))
-
-m2 <- pixel_metrics(las, ~metrics_percentiles(z = Z, zmin = 2), res = 20)
+#> $zq5
+#> [1] 1.15
+#> 
+#> $zq10
+#> [1] 1.3
+#> 
+#> $zq15
+#> [1] 1.45
+#> 
+#> $zq20
+#> [1] 1.6
+#> 
+#> $zq25
+#> [1] 1.75
+#> 
+#> $zq30
+#> [1] 1.9
+#> 
+#> $zq35
+#> [1] 2.05
+#> 
+#> $zq40
+#> [1] 2.2
+#> 
+#> $zq45
+#> [1] 2.35
+#> 
+#> $zq50
+#> [1] 2.5
+#> 
+#> $zq55
+#> [1] 2.65
+#> 
+#> $zq60
+#> [1] 2.8
+#> 
+#> $zq65
+#> [1] 2.95
+#> 
+#> $zq70
+#> [1] 3.1
+#> 
+#> $zq75
+#> [1] 3.25
+#> 
+#> $zq80
+#> [1] 3.4
+#> 
+#> $zq85
+#> [1] 3.55
+#> 
+#> $zq90
+#> [1] 3.7
+#> 
+#> $zq95
+#> [1] 3.85
+#> 
+#> $zq99
+#> [1] 3.97
+#> 
 ```

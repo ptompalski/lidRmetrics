@@ -1,5 +1,8 @@
 # lidRmetrics
 
+[![R CMD
+check](https://github.com/ptompalski/lidRmetrics/actions/workflows/R-CMD-check.yaml/badge.svg?branch=dev)](https://github.com/ptompalski/lidRmetrics/actions/workflows/R-CMD-check.yaml)
+
 Additional point cloud metrics for use with \*\_metric functions in the
 [`lidR`](https://github.com/r-lidar/lidR) package.
 
@@ -42,6 +45,11 @@ pak::pak("ptompalski/lidRmetrics")
 library(lidRmetrics)
 ```
 
+lidRmetrics requires R 4.2.0 or newer. Install `Lmoments` to use the
+three bundled metric sets and `geometry` for rumple, including set 3.
+[`metrics_texture()`](https://ptompalski.github.io/lidRmetrics/reference/metrics_texture.md)
+uses `ForestTools`.
+
 ## Example usage
 
 All of the functions in `lidRmetrics` are designed to be used with one
@@ -82,7 +90,7 @@ citation("lidRmetrics")
 ```
 
 Tompalski, P. (2026). *lidRmetrics: Additional metric functions for the
-lidR package*. R package version 0.1.5.
+lidR package*. R package version 0.2.0.
 <https://github.com/ptompalski/lidRmetrics>
 
 ## List of metrics
@@ -96,8 +104,8 @@ lidR package*. R package version 0.1.5.
 
 - `n` - total number of returns
 - `zmin`, `zmax`, `zmean`, `zvar`, `zsd`, `zcv`, `zskew`, `zkurt` -
-  elevation maximum, minimum, mean, standard deviation, coefficient of
-  variation, skewness, and kurtosis
+  minimum, maximum, mean, sample variance, sample standard deviation,
+  coefficient of variation in percent, skewness and kurtosis
 
 #### Height percentiles - `metrics_percentiles()`
 
@@ -122,8 +130,8 @@ percent of returns above mean elevation, above 2 and 5 m are calculated.
 #### Vertical structure - `metrics_dispersion()`
 
 - `ziqr` - interquartile distance
-- `zMADmean`, `zMADmedian` - mean absolute deviation (MAD) from the mean
-  and the median
+- `zMADmean`, `zMADmedian` - mean absolute deviation from the mean and
+  unscaled median absolute deviation from the median
 - `CRR` - canopy relief ratio ((mean - min) / (max – min))
 - `zentropy`, `VCI` - normalized Shannon diversity index, Vertical
   Complexity Index
@@ -134,13 +142,10 @@ Indices. Photogrammetric Engineering and Remote Sensing, 77(3), 261-269
 
 #### Cumulative point density - `metrics_canopydensity()`
 
-Canopy density metrics as defined by Woods et al. 2008. Elevation range
-is divided into 10 equal intervals, and the cumulative proportion of
-returns in each interval is calculated. For example, zpcum3 is a
-cumulative percentage of returns located in lower 30% of maximum
-elevation. The results for the last (topmost) layer is not reported as
-it always equal to 100%. The number of layers (default = 10) can be
-specified by the user.
+Divide the retained height range into equal-width intervals. With the
+default 10 intervals, `zpcum3` reports the cumulative percentage in the
+first three bins. The minimum-height returns are excluded from the
+counts and denominator. The topmost cumulative value is omitted.
 
 - `zpcum1`
 - `zpcum2`
@@ -165,24 +170,24 @@ Forestry Chronicle. 84(6): 827-839.
 
 #### Interval metrics - `metrics_interval()`
 
-Interval metrics - proportion of returns between specified elevation
-intervals. Default intervals are: 0, 0.15, 2, 5, 10, 20, and 30.
+The default breaks are 0, 0.15, 2, 5, 10, 20, and 30 metres. Outputs are
+percentages. By default, each bin includes its lower boundary.
 
-- `pz_below_0` - proportion of returns below 0
-- `pz_0.0.15` - proportion of returns between 0 and 0.15 m
-- `pz_0.15.2`
-- `pz_2.5`
-- `pz_5.10`
-- `pz_10.20`
-- `pz_20.30`
-- `pz_above_30` - proportion of returns above 30
+- `pz_below_0` - percentage of returns below 0 m
+- `pz_0-0.15` - percentage of returns from 0 m up to 0.15 m
+- `pz_0.15-2`
+- `pz_2-5`
+- `pz_5-10`
+- `pz_10-20`
+- `pz_20-30`
+- `pz_above_30` - percentage of returns at or above 30 m
 
 #### Number and proportion of returns by echo types - `metrics_echo()`
 
 - `n_first`, `n_intermediate`, `n_last`, `n_single`, `n_multiple` -
   Number of returns by echo types (First, Intermediate, Last; and
   Single, Multiple)
-- `p_first`, `p_intermediate`, `p_last`, `p_single`, `p_multiple` -
+- `p_first`, `p_intermidiate`, `p_last`, `p_single`, `p_multiple` -
   Proportion of returns by echo types (First, Intermediate, Last; and
   Single, Multiple)
 - `ratio_last_first`, `ratio_intermediate_first`,
@@ -208,20 +213,17 @@ highest points within each pixel.
 
 #### Metrics calculated using voxels - `metrics_voxels()`
 
-A set of metrics calculated in a voxel space. For convenience, a point
-cloud is converted to a voxel space on the fly, without the need of
-using additional processing steps. Note, that because of the additional
-computation required to convert a point cloud to voxels, calculating
-voxel-based metrics is markedly slower than other metrics\_\* functions.
+Generate voxels from the point cloud and summarize occupied cells. A
+supplied `zmin` cutoff applies to rounded voxel heights.
 
-- `vn` - total number of voxels
+- `vn` - number of occupied voxels
 - `vFRall`, `vFRcanopy` - filled ratio; FRall - a ratio between the
   number of filled voxels and all voxels located in the maximum extent
   of the point cloud. In case of FRcanopy empty voxels above the canopy
   are excluded in the calculations.
 - `vzrumple` - vertical rumple
-- `vzsd`, `vzcv` - voxel elevation standard deviation and coefficient of
-  variation
+- `vzsd`, `vzcv` - standard deviation and coefficient of variation of
+  the scaled vertical histogram counts
 - `OpenGapSpace`, `ClosedGapSpace`, `Euphotic`, `Oligophotic` - Canopy
   volume classes based on Lefsky et al 1999
 
@@ -265,12 +267,10 @@ See: <http://lastools.org/download/lascanopy_README.txt>
 
 #### GLCM (Grey-Level Co-Occurence Matrix) metrics of a canopy height model (CHM) - `metrics_texture()`
 
-`glcm_mean`, `glcm_variance`, `glcm_autoCorrelation`,
-`glcm_cProminence`, `glcm_cShade`, `glcm_cTendency`, `glcm_contrast`,
-`glcm_correlation`, `glcm_differenceEntropy`, `glcm_dissimilarity`,
-`glcm_energy`, `glcm_entropy`, `glcm_homogeneity1`, `glcm_homogeneity2`,
-`glcm_IDMN`, `glcm_IDN`, `glcm_inverseVariance`, `glcm_maxProb`,
-`glcm_sumAverage`, `glcm_sumEntropy`, `glcm_sumVariance`
+With the supported ForestTools 1.0.3 defaults, outputs include
+`glcm_contrast`, `glcm_dissimilarity`, `glcm_homogeneity`, `glcm_ASM`,
+`glcm_entropy`, `glcm_mean`, `glcm_variance` and `glcm_correlation`.
+Custom ForestTools options determine the output statistics.
 
 Requires the {ForestTools} package
 (<https://github.com/andrew-plowright/ForestTools>). ForestTools::glcm()
@@ -279,19 +279,23 @@ for details)
 
 ## Benchmarking
 
-The processing time required for each function in the package varies,
-sometimes significantly, depending on the calculations involved. The
-figure below presents the average processing time for each `metrics_*`
-function included in the package. This benchmark was conducted using the
-“Megaplot.laz” dataset from the `lidR` package, with iterative calls to
-the [`pixel_metrics()`](https://rdrr.io/pkg/lidR/man/aggregate.html)
-function. It’s important to note that the results of this benchmark are
-dependent on the workstation’s specifications and should be considered
-as a relative indication of the processing time required.
+Processing time varies between functions, depending on the calculations
+involved. The figures below show the median of seven
+[`lidR::pixel_metrics()`](https://rdrr.io/pkg/lidR/man/aggregate.html)
+calls on 20 m cells of the `Megaplot.laz` dataset from `lidR` (81,590
+points) with default parameters. Each function is timed in the current
+C++ implementation and in the original R implementation (lidRmetrics
+0.1.5). Both builds return the same metric values. The timings come from
+one Linux workstation (Intel Xeon Gold 5218, R 4.6.1, one lidR thread)
+and indicate relative processing time only. The [benchmark
+guide](https://ptompalski.github.io/lidRmetrics/benchmarks/README.html#readme-figures)
+describes how to reproduce them.
 
-![](reference/figures/unnamed-chunk-4-1.svg)
+The figure below presents the processing time for each `metrics_*`
+function. Labels show the speedup of the C++ implementation.
 
-The figure below presents the average processing time for each
-`metrics_set*` function.
+![](reference/figures/benchmark-metrics-1.svg)
 
-![](reference/figures/unnamed-chunk-5-1.svg)
+The figure below presents the processing time for each metric set.
+
+![](reference/figures/benchmark-sets-1.svg)

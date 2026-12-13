@@ -1,6 +1,6 @@
-# L-moments and L-moment ratios
+# Sample L-moments and ratios
 
-Calculates L-moments and L-moment ratios of point cloud heihts.
+Compute the first four sample L-moments of the retained heights.
 
 ## Usage
 
@@ -18,34 +18,63 @@ An object of class `formula` of length 2.
 
 - z:
 
-  Z coordinate of the point cloud (point heights)
+  Numeric point heights in metres, typically normalized heights above
+  ground.
 
 - zmin:
 
-  numeric. Minimum `z` value. If set, `z` values (heights) below are
-  ignored in calculations.
+  Optional height cutoff in metres. The default, `NA`, uses all heights.
+  A supplied cutoff retains only heights strictly greater than `zmin`.
 
 ## Value
 
-A list. L-moments and L-moment ratios
+A named list with `L1` through `L4` in metres and the dimensionless
+ratios `Lskew` (L3/L2), `Lkurt` (L4/L2) and `Lcoefvar` (L2/L1). An empty
+selection yields missing values. Other short samples follow
+[`Lmoments::Lmoments()`](https://rdrr.io/pkg/Lmoments/man/Lmoments.html)
+conventions. Ratios with zero denominators may be non-finite.
 
-- L-moments: `L1`, `L2`, `L3`, `L4`
+## Details
 
-- L-moment ratios: `Lskew` (`L3`/`L2`), `Lkurt` (`L4`/`L2`), and
-  `Lcoefvar` (`L2`/`L1`)
+Requires the optional Lmoments package.
+
+## References
+
+Hosking, J. R. M. (1990). L-moments: analysis and estimation of
+distributions using linear combinations of order statistics. Journal of
+the Royal Statistical Society B, 52, 105–124.
+[doi:10.1111/j.2517-6161.1990.tb01775.x](https://doi.org/10.1111/j.2517-6161.1990.tb01775.x)
+.
+
+## See also
+
+Use `.metrics_Lmoments` as a lidR formula with default arguments.
 
 ## Examples
 
 ``` r
-library(lidR)
-library(lidRmetrics)
-LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
+if (requireNamespace("Lmoments", quietly = TRUE)) {
+  metrics_Lmoments(c(0, 1, 2, 4, 8))
+}
+#> $L1
+#> [1] 3
 #> 
-                                                                                
-
-
-m1 <- cloud_metrics(las, ~metrics_Lmoments(z = Z))
-
-m2 <- pixel_metrics(las, ~metrics_Lmoments(z = Z, zmin = 2), res = 20)
+#> $L2
+#> [1] 1.9
+#> 
+#> $L3
+#> [1] 0.7
+#> 
+#> $L4
+#> [1] 0.4
+#> 
+#> $Lskew
+#> [1] 0.3684211
+#> 
+#> $Lkurt
+#> [1] 0.2105263
+#> 
+#> $Lcoefvar
+#> [1] 0.6333333
+#> 
 ```

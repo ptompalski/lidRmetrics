@@ -9,7 +9,7 @@ intervals."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">lidRmetrics</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -64,60 +64,78 @@ intervals.</p>
 
 
 <dl><dt id="arg-z">z<a class="anchor" aria-label="anchor" href="#arg-z"></a></dt>
-<dd><p>A numeric vector of heights (e.g., `Z` from a LAS object).</p></dd>
+<dd><p>Numeric point heights in metres, typically normalized heights above ground.</p></dd>
 
 
 <dt id="arg-zintervals">zintervals<a class="anchor" aria-label="anchor" href="#arg-zintervals"></a></dt>
 <dd><p>Numeric, strictly increasing. Interior breakpoints for
-height intervals (e.g., <code>c(0, 0.15, 2, 5, 10, 20, 30)</code>).
+height intervals in metres. The default is <code>c(0, 0.15, 2, 5, 10, 20, 30)</code>.
 The full set of breaks used is <code>c(-Inf, zintervals, Inf)</code>, producing:</p><ul><li><p>a "below" bin: <code>(-Inf, zintervals[1])</code></p></li>
 <li><p>interior bins: <code>[zintervals[i], zintervals[i+1])</code></p></li>
 <li><p>an "above" bin: <code>[zintervals[length(zintervals)], Inf)</code></p></li>
-</ul><p>With <code>right = FALSE</code> (used internally), each bin includes its left
-boundary and excludes its right boundary, except the open-ended top bin
-which includes all values \(\ge\) the last breakpoint.</p></dd>
+</ul><p>With <code>right = FALSE</code>, bins include their left boundaries and exclude
+their right boundaries, subject to histogram boundary tolerance.</p></dd>
 
 
 <dt id="arg-zmin">zmin<a class="anchor" aria-label="anchor" href="#arg-zmin"></a></dt>
-<dd><p>Optional numeric scalar. If provided, values are filtered as
-<code>z &gt; zmin</code> before binning (strictly greater).</p></dd>
+<dd><p>Optional height cutoff in metres. The default, <code>NA</code>, uses all
+heights. A supplied cutoff retains only heights strictly greater than <code>zmin</code>.</p></dd>
 
 
 <dt id="arg-right">right<a class="anchor" aria-label="anchor" href="#arg-right"></a></dt>
-<dd><p>Logical, default `FALSE`. Passed to `hist()` to control whether
-intervals are right-closed (`TRUE`) or right-open (`FALSE`).</p></dd>
+<dd><p>Logical, default <code>FALSE</code>. Controls whether intervals are
+right-closed (<code>TRUE</code>) or right-open (<code>FALSE</code>).</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A named list of percentages (numeric) for each interval.</p>
+    <p>A named list of percentages for each interval. If there are no
+  retained points, the percentages are zero.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Internally, counts are computed with:</p><div class="sourceCode"><pre><code><span></span>
+    <p>Counts follow the binning used by:</p><div class="sourceCode"><pre><code><span></span>
 <span>  <span class="va">breaks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="cn">Inf</span>, <span class="va">zintervals</span>, <span class="cn">Inf</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/hist.html" class="external-link">hist</a></span><span class="op">(</span><span class="va">z</span>, breaks <span class="op">=</span> <span class="va">breaks</span>, plot <span class="op">=</span> <span class="cn">FALSE</span>, right <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p>Using `right = FALSE` enforces left-closed, right-open bins (`[a,b)`),
+<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/hist.html" class="external-link">hist</a></span><span class="op">(</span><span class="va">z</span>, breaks <span class="op">=</span> <span class="va">breaks</span>, plot <span class="op">=</span> <span class="cn">FALSE</span>, right <span class="op">=</span> <span class="cn">FALSE</span>, include.lowest <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p>Using `right = FALSE` enforces left-closed, right-open bins (`[a,b)`),
 which guarantees, for example, that `0` is included in `[0, next)` rather
 than the "below" bin. Proportions are the counts divided by the number of
-points remaining after optional `zmin` filtering, multiplied by 100.</p>
+points remaining after optional `zmin` filtering, multiplied by 100.
+Non-finite values do not contribute to the bin counts.</p>
 <p>Output names follow:</p><ul><li><p><code>pz_below_&lt;first&gt;</code> for the below bin</p></li>
 <li><p><code>pz_&lt;a&gt;-&lt;b&gt;</code> for each interior <code>[a,b)</code> bin</p></li>
 <li><p><code>pz_above_&lt;last&gt;</code> for the above bin</p></li>
 </ul></div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p><code><a href="https://rdrr.io/r/graphics/hist.html" class="external-link">hist</a></code> for bin closure and boundary tolerance.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
+    <div class="dont-index"><p>Use <code>.metrics_interval</code> as a lidR formula with default arguments.</p></div>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/r-lidar/lidR" class="external-link">lidR</a></span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ptompalski.github.io/lidRmetrics/">lidRmetrics</a></span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">LASfile</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"Megaplot.laz"</span>, package<span class="op">=</span><span class="st">"lidR"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">las</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lidR/man/readLAS.html" class="external-link">readLAS</a></span><span class="op">(</span><span class="va">LASfile</span>, select <span class="op">=</span> <span class="st">"*"</span>, filter <span class="op">=</span> <span class="st">"-keep_random_fraction 0.5"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 
-                                                                                
-</span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="va">m1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lidR/man/aggregate.html" class="external-link">cloud_metrics</a></span><span class="op">(</span><span class="va">las</span>, <span class="op">~</span><span class="fu">metrics_interval</span><span class="op">(</span>z <span class="op">=</span> <span class="va">Z</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="va">m2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lidR/man/aggregate.html" class="external-link">pixel_metrics</a></span><span class="op">(</span><span class="va">las</span>, <span class="op">~</span><span class="fu">metrics_interval</span><span class="op">(</span>z <span class="op">=</span> <span class="va">Z</span>, zintervals <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span>, res <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">metrics_interval</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span>, zintervals <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $pz_below_0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 20</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $`pz_0-2`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 40</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $pz_above_2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 40</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-in"><span><span class="fu">metrics_interval</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span>, zintervals <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">2</span><span class="op">)</span>, right <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $pz_below_0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 40</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $`pz_0-2`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 40</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $pz_above_2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 20</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">lidRmetrics</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,6 +35,25 @@
 
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.0" id="lidrmetrics-020">lidRmetrics 0.2.0<a class="anchor" aria-label="anchor" href="#lidrmetrics-020"></a></h2>
+<div class="section level3">
+<h3 id="faster-metric-calculations-with-a-c-core-0-2-0">Faster metric calculations with a C++ core<a class="anchor" aria-label="anchor" href="#faster-metric-calculations-with-a-c-core-0-2-0"></a></h3>
+<p>Most metric calculations now run in C++17. The functions, arguments, defaults and output names are unchanged, so existing scripts work without changes.</p>
+<ul><li>
+<strong>Speed.</strong> In <code><a href="https://rdrr.io/pkg/lidR/man/aggregate.html" class="external-link">lidR::pixel_metrics()</a></code> at 20 m resolution on three real 1 km² ALS tiles with 1.2 M to 65 M points, <code><a href="../reference/metrics_sets.html">metrics_set3()</a></code> ran 12–34 times faster than lidRmetrics 0.1.5. For example, the 65 M-point tile took 32 s instead of 398 s. <code><a href="../reference/metrics_voxels.html">metrics_voxels()</a></code> ran 25–337 times faster, and <code><a href="../reference/metrics_sets.html">metrics_set1()</a></code> and <code><a href="../reference/metrics_sets.html">metrics_set2()</a></code> about 3–7 times faster. Most single metrics now take little more than the time lidR needs to group points into cells. See the <a href="benchmarks/TILES.html">tile benchmark</a> and the <a href="benchmarks/megaplot-processing-times.svg">Megaplot benchmark chart</a>.</li>
+<li>
+<strong>Same results.</strong> The metric definitions are unchanged and the new code returns the same values as before. On the benchmark tiles, all outputs had the same names and dimensions, and values differed by at most 1.8e-12 (floating-point rounding). The only intended change is the <code><a href="../reference/metrics_echo2.html">metrics_echo2()</a></code> fix described below.</li>
+<li>The sets compute shared quantities, such as sorted heights, once. Rumple and texture use native code for supported inputs and keep the lidR and ForestTools paths for other configurations. The canopy and rumple optimizations support lidR 4.3.3 and 4.3.4.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="other-changes-0-2-0">Other changes<a class="anchor" aria-label="anchor" href="#other-changes-0-2-0"></a></h3>
+<ul><li>Raised the minimum supported R version to 4.2.0.</li>
+<li>Replaced internal pipes with base R <code>|&gt;</code> and removed the <code>%&gt;%</code> re-export and direct magrittr dependency. Scripts that use <code>%&gt;%</code> through lidRmetrics can switch to <code>|&gt;</code> or load magrittr explicitly.</li>
+<li>Fixed <code><a href="../reference/metrics_echo2.html">metrics_echo2()</a></code> and its outputs in <code><a href="../reference/metrics_sets.html">metrics_set2()</a></code> and <code><a href="../reference/metrics_sets.html">metrics_set3()</a></code> to label counts by actual return number. If only first and third returns occur, the third-return count now appears under <code>n_return_3</code>, and <code>n_return_2</code> remains <code>NA</code>. This affects previously calculated metrics for point clouds or cells with gaps in their returns. Recompute those metrics or retain the original package version when applying models fitted to the historical labels.</li>
+<li>Updated metric help with output units, threshold and edge-case rules, method references and runnable examples.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.4" id="lidrmetrics-014">lidRmetrics 0.1.4<a class="anchor" aria-label="anchor" href="#lidrmetrics-014"></a></h2>
 <ul><li>fixed a bug in <code><a href="../reference/metrics_lefsky.html">metrics_lefsky()</a></code> that caused empty voxels to be classified as “Oligophotic” (#25)</li>

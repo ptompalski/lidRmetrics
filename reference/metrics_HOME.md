@@ -1,9 +1,7 @@
 # Height of median energy (HOME)
 
-The function provided here aims to mimic the HOME metric, which is a
-metric typically used with full-waveform lidar. HOME is calculated by
-identifying an elevation that splits the total intensity into two equal
-parts. Function is based on a similar metric implemented in LAStools.
+Estimate the discrete-return analogue of the full-waveform height of
+median energy.
 
 ## Usage
 
@@ -21,33 +19,48 @@ An object of class `formula` of length 2.
 
 - z:
 
-  Z coordinate of the point cloud (point heights)
+  Numeric point heights in metres, typically normalized heights above
+  ground.
 
 - i:
 
-  Intensity
+  Numeric intensity for each height, in the input sensor's intensity
+  units.
 
 - zmin:
 
-  numeric. Minimum `z` value. If set, `z` values (heights) below are
-  ignored in calculations.
+  Optional height cutoff in metres. The default, `NA`, uses all heights.
+  A supplied cutoff retains only heights strictly greater than `zmin`.
 
 ## Value
 
-Height of median energy
+A list with `HOME`, a selected height in metres. An empty selection
+yields a zero-length height vector.
+
+## Details
+
+The function compares inclusive intensity sums from the bottom and the
+top and selects the height with the smallest absolute difference. Search
+proceeds in descending height order, preserving input order within tied
+heights. The first minimum wins.
+
+## References
+
+Drake, J. B. et al. (2002). Estimation of tropical forest structural
+characteristics using large-footprint lidar. Remote Sensing of
+Environment, 79, 305–319.
+[doi:10.1016/S0034-4257(01)00281-4](https://doi.org/10.1016/S0034-4257%2801%2900281-4)
+. The discrete-return approach was adapted from LAStools.
+
+## See also
+
+Use `.metrics_HOME` as a lidR formula with default arguments.
 
 ## Examples
 
 ``` r
-library(lidR)
-library(lidRmetrics)
-LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
+metrics_HOME(c(1, 3, 5), c(4, 8, 4))
+#> $HOME
+#> [1] 3
 #> 
-                                                                                
-
-
-m1 <- cloud_metrics(las, ~metrics_HOME(z = Z, i = Intensity))
-
-m2 <- grid_metrics(las, ~metrics_HOME(z = Z, i = Intensity), res = 20)
 ```

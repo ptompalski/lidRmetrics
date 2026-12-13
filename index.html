@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Additional metric functions for the lidR package. • lidRmetrics</title>
+<title>Additional Metric Functions for the lidR Package • lidRmetrics</title>
 <script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Additional metric functions for the lidR package.">
-<meta name="description" content="Several pre-defined sets of point cloud metrics to use with the lidR package *_metric functions.">
-<meta property="og:description" content="Several pre-defined sets of point cloud metrics to use with the lidR package *_metric functions.">
+<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Additional Metric Functions for the lidR Package">
+<meta name="description" content="Computes forestry metrics from airborne laser scanning point clouds for use with the lidR package. Individual metrics and predefined sets summarize point heights, returns, canopy structure, and texture.">
+<meta property="og:description" content="Computes forestry metrics from airborne laser scanning point clouds for use with the lidR package. Individual metrics and predefined sets summarize point heights, returns, canopy structure, and texture.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">lidRmetrics</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,6 +53,7 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="lidrmetrics">lidRmetrics<a class="anchor" aria-label="anchor" href="#lidrmetrics"></a>
 </h1></div>
+<p><a href="https://github.com/ptompalski/lidRmetrics/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/ptompalski/lidRmetrics/actions/workflows/R-CMD-check.yaml/badge.svg?branch=dev" alt="R CMD check"></a></p>
 <p>Additional point cloud metrics for use with *_metric functions in the <a href="https://github.com/r-lidar/lidR" class="external-link"><code>lidR</code></a> package.</p>
 <p>The package serves as a companion to the <code>lidR</code> package and offers a variety of functions for calculating different types of point cloud metrics. These include <code><a href="reference/metrics_basic.html">metrics_basic()</a></code> for basic information about the point cloud, <code><a href="reference/metrics_percentiles.html">metrics_percentiles()</a></code> for height percentiles, <code><a href="reference/metrics_percabove.html">metrics_percabove()</a></code> and <code><a href="reference/metrics_dispersion.html">metrics_dispersion()</a></code> for characterizing the vertical structure. Additionally, <code><a href="reference/metrics_echo.html">metrics_echo()</a></code> and <code><a href="reference/metrics_echo2.html">metrics_echo2()</a></code> provide information on the number and proportion of different return types, while <code><a href="reference/metrics_interval.html">metrics_interval()</a></code> calculates the percentage of points by horizontal layers. More complex metrics such as <code>metrics_kde</code> and <code><a href="reference/metrics_voxels.html">metrics_voxels()</a></code> are also included. A comprehensive list of metrics and their corresponding functions can be found in the table below.</p>
 <p>These individual functions serve as building blocks that can be combined to create various sets of metrics. The package includes three examples of such metric sets.</p>
@@ -64,6 +65,7 @@
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"pak"</span><span class="op">)</span> <span class="co"># If not already installed</span></span>
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"ptompalski/lidRmetrics"</span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ptompalski.github.io/lidRmetrics/">lidRmetrics</a></span><span class="op">)</span></span></code></pre></div>
+<p>lidRmetrics requires R 4.2.0 or newer. Install <code>Lmoments</code> to use the three bundled metric sets and <code>geometry</code> for rumple, including set 3. <code><a href="reference/metrics_texture.html">metrics_texture()</a></code> uses <code>ForestTools</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="example-usage">Example usage<a class="anchor" aria-label="anchor" href="#example-usage"></a>
@@ -93,7 +95,7 @@
 <p>To cite <code>lidRmetrics</code>, use:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/citation.html" class="external-link">citation</a></span><span class="op">(</span><span class="st">"lidRmetrics"</span><span class="op">)</span></span></code></pre></div>
-<p>Tompalski, P. (2026). <em>lidRmetrics: Additional metric functions for the lidR package</em>. R package version 0.1.5. <a href="https://github.com/ptompalski/lidRmetrics" class="external-link uri">https://github.com/ptompalski/lidRmetrics</a></p>
+<p>Tompalski, P. (2026). <em>lidRmetrics: Additional metric functions for the lidR package</em>. R package version 0.2.0. <a href="https://github.com/ptompalski/lidRmetrics" class="external-link uri">https://github.com/ptompalski/lidRmetrics</a></p>
 </div>
 <div class="section level2">
 <h2 id="list-of-metrics">List of metrics<a class="anchor" aria-label="anchor" href="#list-of-metrics"></a>
@@ -109,7 +111,7 @@
 <li>
 <code>n</code> - total number of returns</li>
 <li>
-<code>zmin</code>, <code>zmax</code>, <code>zmean</code>, <code>zvar</code>, <code>zsd</code>, <code>zcv</code>, <code>zskew</code>, <code>zkurt</code> - elevation maximum, minimum, mean, standard deviation, coefficient of variation, skewness, and kurtosis</li>
+<code>zmin</code>, <code>zmax</code>, <code>zmean</code>, <code>zvar</code>, <code>zsd</code>, <code>zcv</code>, <code>zskew</code>, <code>zkurt</code> - minimum, maximum, mean, sample variance, sample standard deviation, coefficient of variation in percent, skewness and kurtosis</li>
 </ul>
 </div>
 <div class="section level4">
@@ -149,7 +151,7 @@
 <li>
 <code>ziqr</code> - interquartile distance</li>
 <li>
-<code>zMADmean</code>, <code>zMADmedian</code> - mean absolute deviation (MAD) from the mean and the median</li>
+<code>zMADmean</code>, <code>zMADmedian</code> - mean absolute deviation from the mean and unscaled median absolute deviation from the median</li>
 <li>
 <code>CRR</code> - canopy relief ratio ((mean - min) / (max – min))</li>
 <li>
@@ -161,7 +163,7 @@
 <h4 id="cumulative-point-density---metrics_canopydensity">Cumulative point density - <code>metrics_canopydensity()</code>
 <a class="anchor" aria-label="anchor" href="#cumulative-point-density---metrics_canopydensity"></a>
 </h4>
-<p>Canopy density metrics as defined by Woods et al. 2008. Elevation range is divided into 10 equal intervals, and the cumulative proportion of returns in each interval is calculated. For example, zpcum3 is a cumulative percentage of returns located in lower 30% of maximum elevation. The results for the last (topmost) layer is not reported as it always equal to 100%. The number of layers (default = 10) can be specified by the user.</p>
+<p>Divide the retained height range into equal-width intervals. With the default 10 intervals, <code>zpcum3</code> reports the cumulative percentage in the first three bins. The minimum-height returns are excluded from the counts and denominator. The topmost cumulative value is omitted.</p>
 <ul>
 <li><code>zpcum1</code></li>
 <li><code>zpcum2</code></li>
@@ -197,19 +199,19 @@
 <h4 id="interval-metrics---metrics_interval">Interval metrics - <code>metrics_interval()</code>
 <a class="anchor" aria-label="anchor" href="#interval-metrics---metrics_interval"></a>
 </h4>
-<p>Interval metrics - proportion of returns between specified elevation intervals. Default intervals are: 0, 0.15, 2, 5, 10, 20, and 30.</p>
+<p>The default breaks are 0, 0.15, 2, 5, 10, 20, and 30 metres. Outputs are percentages. By default, each bin includes its lower boundary.</p>
 <ul>
 <li>
-<code>pz_below_0</code> - proportion of returns below 0</li>
+<code>pz_below_0</code> - percentage of returns below 0 m</li>
 <li>
-<code>pz_0.0.15</code> - proportion of returns between 0 and 0.15 m</li>
-<li><code>pz_0.15.2</code></li>
-<li><code>pz_2.5</code></li>
-<li><code>pz_5.10</code></li>
-<li><code>pz_10.20</code></li>
-<li><code>pz_20.30</code></li>
+<code>pz_0-0.15</code> - percentage of returns from 0 m up to 0.15 m</li>
+<li><code>pz_0.15-2</code></li>
+<li><code>pz_2-5</code></li>
+<li><code>pz_5-10</code></li>
+<li><code>pz_10-20</code></li>
+<li><code>pz_20-30</code></li>
 <li>
-<code>pz_above_30</code> - proportion of returns above 30</li>
+<code>pz_above_30</code> - percentage of returns at or above 30 m</li>
 </ul>
 </div>
 <div class="section level4">
@@ -220,7 +222,7 @@
 <li>
 <code>n_first</code>, <code>n_intermediate</code>, <code>n_last</code>, <code>n_single</code>, <code>n_multiple</code> - Number of returns by echo types (First, Intermediate, Last; and Single, Multiple)</li>
 <li>
-<code>p_first</code>, <code>p_intermediate</code>, <code>p_last</code>, <code>p_single</code>, <code>p_multiple</code> - Proportion of returns by echo types (First, Intermediate, Last; and Single, Multiple)</li>
+<code>p_first</code>, <code>p_intermidiate</code>, <code>p_last</code>, <code>p_single</code>, <code>p_multiple</code> - Proportion of returns by echo types (First, Intermediate, Last; and Single, Multiple)</li>
 <li>
 <code>ratio_last_first</code>, <code>ratio_intermediate_first</code>, <code>ratio_multiple_single</code> - Ratios of return counts</li>
 </ul>
@@ -251,16 +253,16 @@
 <h4 id="metrics-calculated-using-voxels---metrics_voxels">Metrics calculated using voxels - <code>metrics_voxels()</code>
 <a class="anchor" aria-label="anchor" href="#metrics-calculated-using-voxels---metrics_voxels"></a>
 </h4>
-<p>A set of metrics calculated in a voxel space. For convenience, a point cloud is converted to a voxel space on the fly, without the need of using additional processing steps. Note, that because of the additional computation required to convert a point cloud to voxels, calculating voxel-based metrics is markedly slower than other metrics_* functions.</p>
+<p>Generate voxels from the point cloud and summarize occupied cells. A supplied <code>zmin</code> cutoff applies to rounded voxel heights.</p>
 <ul>
 <li>
-<code>vn</code> - total number of voxels</li>
+<code>vn</code> - number of occupied voxels</li>
 <li>
 <code>vFRall</code>, <code>vFRcanopy</code> - filled ratio; FRall - a ratio between the number of filled voxels and all voxels located in the maximum extent of the point cloud. In case of FRcanopy empty voxels above the canopy are excluded in the calculations.</li>
 <li>
 <code>vzrumple</code> - vertical rumple</li>
 <li>
-<code>vzsd</code>, <code>vzcv</code> - voxel elevation standard deviation and coefficient of variation</li>
+<code>vzsd</code>, <code>vzcv</code> - standard deviation and coefficient of variation of the scaled vertical histogram counts</li>
 <li>
 <code>OpenGapSpace</code>, <code>ClosedGapSpace</code>, <code>Euphotic</code>, <code>Oligophotic</code> - Canopy volume classes based on Lefsky et al 1999</li>
 </ul>
@@ -306,17 +308,18 @@
 <h4 id="glcm-grey-level-co-occurence-matrix-metrics-of-a-canopy-height-model-chm---metrics_texture">GLCM (Grey-Level Co-Occurence Matrix) metrics of a canopy height model (CHM) - <code>metrics_texture()</code>
 <a class="anchor" aria-label="anchor" href="#glcm-grey-level-co-occurence-matrix-metrics-of-a-canopy-height-model-chm---metrics_texture"></a>
 </h4>
-<p><code>glcm_mean</code>, <code>glcm_variance</code>, <code>glcm_autoCorrelation</code>, <code>glcm_cProminence</code>, <code>glcm_cShade</code>, <code>glcm_cTendency</code>, <code>glcm_contrast</code>, <code>glcm_correlation</code>, <code>glcm_differenceEntropy</code>, <code>glcm_dissimilarity</code>, <code>glcm_energy</code>, <code>glcm_entropy</code>, <code>glcm_homogeneity1</code>, <code>glcm_homogeneity2</code>, <code>glcm_IDMN</code>, <code>glcm_IDN</code>, <code>glcm_inverseVariance</code>, <code>glcm_maxProb</code>, <code>glcm_sumAverage</code>, <code>glcm_sumEntropy</code>, <code>glcm_sumVariance</code></p>
+<p>With the supported ForestTools 1.0.3 defaults, outputs include <code>glcm_contrast</code>, <code>glcm_dissimilarity</code>, <code>glcm_homogeneity</code>, <code>glcm_ASM</code>, <code>glcm_entropy</code>, <code>glcm_mean</code>, <code>glcm_variance</code> and <code>glcm_correlation</code>. Custom ForestTools options determine the output statistics.</p>
 <p>Requires the {ForestTools} package (<a href="https://github.com/andrew-plowright/ForestTools" class="external-link uri">https://github.com/andrew-plowright/ForestTools</a>). ForestTools::glcm() function is used to calculate the GLCM statistics (see package manual for details)</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="benchmarking">Benchmarking<a class="anchor" aria-label="anchor" href="#benchmarking"></a>
 </h2>
-<p>The processing time required for each function in the package varies, sometimes significantly, depending on the calculations involved. The figure below presents the average processing time for each <code>metrics_*</code> function included in the package. This benchmark was conducted using the “Megaplot.laz” dataset from the <code>lidR</code> package, with iterative calls to the <code><a href="https://rdrr.io/pkg/lidR/man/aggregate.html" class="external-link">pixel_metrics()</a></code> function. It’s important to note that the results of this benchmark are dependent on the workstation’s specifications and should be considered as a relative indication of the processing time required.</p>
-<p><img src="reference/figures/unnamed-chunk-4-1.svg"><!-- --></p>
-<p>The figure below presents the average processing time for each <code>metrics_set*</code> function.</p>
-<p><img src="reference/figures/unnamed-chunk-5-1.svg"><!-- --></p>
+<p>Processing time varies between functions, depending on the calculations involved. The figures below show the median of seven <code><a href="https://rdrr.io/pkg/lidR/man/aggregate.html" class="external-link">lidR::pixel_metrics()</a></code> calls on 20 m cells of the <code>Megaplot.laz</code> dataset from <code>lidR</code> (81,590 points) with default parameters. Each function is timed in the current C++ implementation and in the original R implementation (lidRmetrics 0.1.5). Both builds return the same metric values. The timings come from one Linux workstation (Intel Xeon Gold 5218, R 4.6.1, one lidR thread) and indicate relative processing time only. The <a href="benchmarks/README.html#readme-figures">benchmark guide</a> describes how to reproduce them.</p>
+<p>The figure below presents the processing time for each <code>metrics_*</code> function. Labels show the speedup of the C++ implementation.</p>
+<p><img src="reference/figures/benchmark-metrics-1.svg"><!-- --></p>
+<p>The figure below presents the processing time for each metric set.</p>
+<p><img src="reference/figures/benchmark-sets-1.svg"><!-- --></p>
 <!-- ```{r, echo=F, message=FALSE} -->
 <!-- library(readxl) -->
 <!-- library(knitr) -->

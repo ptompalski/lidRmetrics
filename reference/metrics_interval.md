@@ -24,13 +24,14 @@ An object of class `formula` of length 2.
 
 - z:
 
-  A numeric vector of heights (e.g., \`Z\` from a LAS object).
+  Numeric point heights in metres, typically normalized heights above
+  ground.
 
 - zintervals:
 
   Numeric, strictly increasing. Interior breakpoints for height
-  intervals (e.g., `c(0, 0.15, 2, 5, 10, 20, 30)`). The full set of
-  breaks used is `c(-Inf, zintervals, Inf)`, producing:
+  intervals in metres. The default is `c(0, 0.15, 2, 5, 10, 20, 30)`.
+  The full set of breaks used is `c(-Inf, zintervals, Inf)`, producing:
 
   - a "below" bin: `(-Inf, zintervals[1])`
 
@@ -38,37 +39,38 @@ An object of class `formula` of length 2.
 
   - an "above" bin: `[zintervals[length(zintervals)], Inf)`
 
-  With `right = FALSE` (used internally), each bin includes its left
-  boundary and excludes its right boundary, except the open-ended top
-  bin which includes all values \\\ge\\ the last breakpoint.
+  With `right = FALSE`, bins include their left boundaries and exclude
+  their right boundaries, subject to histogram boundary tolerance.
 
 - zmin:
 
-  Optional numeric scalar. If provided, values are filtered as
-  `z > zmin` before binning (strictly greater).
+  Optional height cutoff in metres. The default, `NA`, uses all heights.
+  A supplied cutoff retains only heights strictly greater than `zmin`.
 
 - right:
 
-  Logical, default \`FALSE\`. Passed to \`hist()\` to control whether
-  intervals are right-closed (\`TRUE\`) or right-open (\`FALSE\`).
+  Logical, default `FALSE`. Controls whether intervals are right-closed
+  (`TRUE`) or right-open (`FALSE`).
 
 ## Value
 
-A named list of percentages (numeric) for each interval.
+A named list of percentages for each interval. If there are no retained
+points, the percentages are zero.
 
 ## Details
 
-Internally, counts are computed with:
+Counts follow the binning used by:
 
 
       breaks <- c(-Inf, zintervals, Inf)
-      hist(z, breaks = breaks, plot = FALSE, right = FALSE)
+      hist(z, breaks = breaks, plot = FALSE, right = FALSE, include.lowest = FALSE)
 
 Using \`right = FALSE\` enforces left-closed, right-open bins
 (\`\[a,b)\`), which guarantees, for example, that \`0\` is included in
 \`\[0, next)\` rather than the "below" bin. Proportions are the counts
 divided by the number of points remaining after optional \`zmin\`
-filtering, multiplied by 100.
+filtering, multiplied by 100. Non-finite values do not contribute to the
+bin counts.
 
 Output names follow:
 
@@ -78,18 +80,36 @@ Output names follow:
 
 - `pz_above_<last>` for the above bin
 
+## References
+
+[`hist`](https://rdrr.io/r/graphics/hist.html) for bin closure and
+boundary tolerance.
+
+## See also
+
+Use `.metrics_interval` as a lidR formula with default arguments.
+
 ## Examples
 
 ``` r
-library(lidR)
-library(lidRmetrics)
-LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
+metrics_interval(c(-1, 0, 1, 2, 3), zintervals = c(0, 2))
+#> $pz_below_0
+#> [1] 20
 #> 
-                                                                                
-
-
-m1 <- cloud_metrics(las, ~metrics_interval(z = Z))
-
-m2 <- pixel_metrics(las, ~metrics_interval(z = Z, zintervals = c(0, 5, 10)), res = 20)
+#> $`pz_0-2`
+#> [1] 40
+#> 
+#> $pz_above_2
+#> [1] 40
+#> 
+metrics_interval(c(-1, 0, 1, 2, 3), zintervals = c(0, 2), right = TRUE)
+#> $pz_below_0
+#> [1] 40
+#> 
+#> $`pz_0-2`
+#> [1] 40
+#> 
+#> $pz_above_2
+#> [1] 20
+#> 
 ```

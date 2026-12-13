@@ -1,13 +1,7 @@
-# Number and proportion of points by echo types
+# Counts, percentages and ratios by echo class
 
-Based on the return number and number of returns, point cloud returns
-are classified into different echo types. Two different classification
-routines are applied. Under the first classification routine returns are
-classified into First, Intermediate, and Last. Under the second
-classification routine returns are classified into Single or Multiple.
-Function then calculates point counts and proportions by each echo type.
-Ratios of Last to First, Intermediate to First, and Multiple to Single,
-are also calculated.
+Classify valid points by position in their pulse and by the number of
+returns in their pulse.
 
 ## Usage
 
@@ -25,47 +19,92 @@ An object of class `formula` of length 2.
 
 - ReturnNumber:
 
-  return number
+  Numeric vector of return positions, starting at 1.
 
 - NumberOfReturns:
 
-  number of returns
+  Numeric vector giving the total returns for each point's pulse.
 
 - z:
 
-  Z coordinate of the point cloud (point heights)
+  Optional point heights in metres. The default, `NULL`, supplies no
+  heights.
 
 - zmin:
 
-  numeric. Minimum `z` value. If set, `z` values (heights) below are
-  ignored in calculations.
+  Optional height cutoff in metres. The default, `NA`, uses all heights.
+  A supplied cutoff retains only heights strictly greater than `zmin`.
 
 ## Value
 
-A list. Calculated metrics include:
+A named list with counts prefixed by `n_` and percentages prefixed by
+`p_` for first, intermediate, last, single and multiple returns. The
+intermediate percentage retains the name `p_intermidiate`. The three
+ratios are `ratio_last_first`, `ratio_intermediate_first` and
+`ratio_multiple_single`.
 
-- Number of first (`n_first`), intermediate (`n_intermediate`), last
-  (`n_last`), single (`n_single`), and multiple (`n_multiple`) returns
+## Details
 
-- Proportion of first (`p_first`), intermediate (`p_intermediate`), last
-  (`p_last`), single (`p_single`), and multiple (`p_multiple`) returns
+A first return has position 1. Last returns have position equal to their
+pulse total and exclude single returns. Intermediate returns fall
+between the first and last. Single and multiple return categories use
+the pulse total. Percentages use the count of valid records after height
+filtering. Records with non-positive numbers or a return position beyond
+the pulse total are excluded. Empty input gives missing values. If all
+records are invalid, percentages are `NaN`. A ratio with a zero
+denominator is `NA`. A cutoff supplied without heights generates a
+warning and leaves counts unfiltered.
 
-- Ratio of Last to First (`ratio_last_first`), Intermediate to First
-  (`ratio_intermediate_first`), and Multiple to Single
-  (`ratio_multiple_single`).
+## References
+
+ASPRS, LAS specification, point data record fields *Return Number* and
+*Number of Returns*. <https://github.com/ASPRSorg/LAS>.
+
+## See also
+
+Use `.metrics_echo` as a lidR formula with default arguments.
 
 ## Examples
 
 ``` r
-library(lidR)
-library(lidRmetrics)
-LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
+metrics_echo(c(1L, 1L, 2L, 3L), c(1L, 3L, 3L, 3L))
+#> $n_first
+#> [1] 2
 #> 
-                                                                                
-
-
-m1 <- cloud_metrics(las, ~metrics_echo(ReturnNumber=ReturnNumber, NumberOfReturns=NumberOfReturns))
-
-m2 <- pixel_metrics(las, ~metrics_echo(ReturnNumber=ReturnNumber, NumberOfReturns=NumberOfReturns), res = 20)
+#> $n_intermediate
+#> [1] 1
+#> 
+#> $n_last
+#> [1] 1
+#> 
+#> $n_single
+#> [1] 1
+#> 
+#> $n_multiple
+#> [1] 3
+#> 
+#> $p_first
+#> [1] 50
+#> 
+#> $p_intermidiate
+#> [1] 25
+#> 
+#> $p_last
+#> [1] 25
+#> 
+#> $p_single
+#> [1] 25
+#> 
+#> $p_multiple
+#> [1] 75
+#> 
+#> $ratio_last_first
+#> [1] 0.5
+#> 
+#> $ratio_intermediate_first
+#> [1] 0.5
+#> 
+#> $ratio_multiple_single
+#> [1] 3
+#> 
 ```

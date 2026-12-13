@@ -1,12 +1,7 @@
-# Kernel density estimation (KDE) metrics
+# Peaks of the height kernel density estimate
 
-Kernel density estimation applied to the distribution of point cloud
-elevation (Z). KDE allows to create a probability density function
-(using a Guassian kernel). The density function is then used to detect
-peaks (function maxima). Based on similar metric available in Fusion
-(see references), with significant differences in the list of output
-statistics as well as the default bandwidth used when estimating kernel
-density.
+Estimate the density of retained heights and detect local maxima on the
+resulting grid.
 
 ## Usage
 
@@ -24,55 +19,76 @@ An object of class `formula` of length 2.
 
 - z:
 
-  Z coordinate of the point cloud (point heights)
+  Numeric point heights in metres, typically normalized heights above
+  ground.
 
 - bw:
 
-  Numeric. Smoothing bandwidth of the
-  [`stats::density`](https://rdrr.io/r/stats/density.html) function.
-  Note that the default value (`bw=2`) does not correspond to the
-  default `bw` parameter in
-  [`stats::density`](https://rdrr.io/r/stats/density.html).
+  Numeric bandwidth in metres. The default is 2.
 
 - zmin:
 
-  numeric. Minimum `z` value. If set, `z` values (heights) below are
-  ignored in calculations.
+  Optional height cutoff in metres. The default, `NA`, uses all heights.
+  A supplied cutoff retains only heights strictly greater than `zmin`.
 
 - npeaks:
 
-  Numeric. Maximum number of recorded peaks. If the number of detected
-  peaks is larger than `npeaks`, only the peaks with highest density
-  value are kept.
+  Maximum number of peaks to report. The default is 4.
 
 - ...:
 
-  Other parameters of the
-  [`stats::density`](https://rdrr.io/r/stats/density.html) function
+  Additional arguments passed to
+  [`density`](https://rdrr.io/r/stats/density.html), which uses a
+  Gaussian kernel by default.
 
 ## Value
 
-A list. Number of peaks, elevation, and density value of each peak,
-distance (height difference) between peaks
+A named list with the total number of detected peaks
+(`kde_peaks_count`), reported peak heights in metres (`kde_peak*_elev`),
+density values (`kde_peak*_value`), and adjacent height differences in
+metres (`kde_peak*_diff`). Unused slots have missing values. The count
+and all slots are missing for at most two heights. A density curve with
+no detected peaks has a zero count.
+
+## Details
+
+When more peaks are detected than requested, the strongest peaks are
+retained. Reported peaks are ordered from highest to lowest elevation.
+Changes in the signs of successive grid differences determine peaks, so
+both edges of a flat maximum can be reported.
 
 ## References
 
-McGaughey, R.J., 2021. FUSION/LDV: Software for LIDAR Data Analysis and
-Visualization.
-http://forsys.cfr.washington.edu/software/fusion/FUSION_manual.pdf
+McGaughey, R. J. (2021). FUSION/LDV: Software for LIDAR Data Analysis
+and Visualization.
+<http://forsys.cfr.washington.edu/software/fusion/FUSION_manual.pdf>.
+See also [`density`](https://rdrr.io/r/stats/density.html) for the
+density estimator.
+
+## See also
+
+Use `.metrics_kde` as a lidR formula with default arguments.
 
 ## Examples
 
 ``` r
-library(lidR)
-library(lidRmetrics)
-LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
+metrics_kde(c(1, 1.1, 1.2, 5.2, 5.3, 5.4), bw = 0.5, npeaks = 2)
+#> $kde_peaks_count
+#> [1] 2
 #> 
-                                                                                
-
-
-m1 <- cloud_metrics(las, ~metrics_kde(z = Z))
-
-m2 <- pixel_metrics(las, ~metrics_kde(z = Z), res = 20)
+#> $kde_peak1_elev
+#> [1] 5.307045
+#> 
+#> $kde_peak2_elev
+#> [1] 1.092955
+#> 
+#> $kde_peak1_value
+#> [1] 0.3935597
+#> 
+#> $kde_peak2_value
+#> [1] 0.3935597
+#> 
+#> $kde_peak1_diff
+#> [1] 4.21409
+#> 
 ```

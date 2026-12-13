@@ -1,10 +1,7 @@
-# Canopy texture metrics
+# Canopy height texture
 
-Generates a suite of GLCM (Grey-Level Co-Occurence Matrix) metrics of a
-canopy height model (CHM). CHM is calculated on the fly to allow easy
-integration with e.g.
-[`lidR::pixel_metrics`](https://rdrr.io/pkg/lidR/man/aggregate.html)
-function.
+Create a canopy height model (CHM) from the point cloud and summarize
+adjacent canopy heights using a grey-level co-occurrence matrix (GLCM).
 
 ## Usage
 
@@ -20,58 +17,97 @@ An object of class `formula` of length 2.
 
 ## Arguments
 
-- x, y, z:
+- x, y:
 
-  X, Y, Z coordinates of a point cloud
+  Numeric horizontal coordinates in the input coordinate units, normally
+  metres.
+
+- z:
+
+  Numeric point heights in metres, typically normalized heights above
+  ground.
 
 - pixel_size:
 
-  pixel size
+  Horizontal grid cell width in the same units as `x` and `y`.
 
 - zmin:
 
-  numeric. Minimum `z` value. If set, `z` values (heights) below are
-  ignored in calculations.
+  Optional height cutoff in metres. The default, `NA`, uses all heights.
+  A supplied cutoff retains only heights strictly greater than `zmin`.
 
 - chm_algorithm:
 
-  Function used to generate the CHM. By default
-  `lidR::p2r(na.fill = lidR::knnidw())` is used.
+  lidR canopy rasterization algorithm. The default, `NULL`, uses
+  `lidR::p2r(na.fill = lidR::knnidw())`.
 
 - ...:
 
-  additional parameters passed to
+  Additional arguments passed to
   [`ForestTools::glcm()`](https://rdrr.io/pkg/ForestTools/man/glcm.html).
 
 ## Value
 
-A list. GLCM metrics.
+A named list of GLCM statistics. The documented default backend returns
+contrast, dissimilarity, homogeneity, angular second moment, entropy,
+mean, variance and correlation in grey-level units or as dimensionless
+statistics. An empty point selection or a failed GLCM calculation
+returns an empty list. Rasterization can report errors.
 
 ## Details
 
-Function first uses the
-[`lidR::rasterize_canopy()`](https://rdrr.io/pkg/lidR/man/rasterize.html)
-algorithm to create a CHM.
-[`ForestTools::glcm()`](https://rdrr.io/pkg/ForestTools/man/glcm.html)
-function is then used to calculate GLCM statistics (see package manual
-for details). This implementation of GLCM does not allow for missing
-values - after CHM is created, any missing values are converted to 0.
+Canopy heights are rounded to three decimal places and remaining missing
+cells are set to zero before computing texture. With terra output and
+default GLCM settings, the native path supports ForestTools 1.0.3 and
+GLCMTextures 0.6.3. With lidR 4.3.3 or 4.3.4, fully occupied grids at
+supported power-of-two resolutions can also use native canopy maxima.
+Eligible grids with gaps reuse lidR's interpolation on the canopy cell
+centres. Custom algorithms, GLCM options and unsupported configurations
+use lidR and ForestTools implementations.
+
+## References
+
+Haralick, R. M., Shanmugam, K. and Dinstein, I. (1973). Textural
+features for image classification.
+[doi:10.1109/TSMC.1973.4309314](https://doi.org/10.1109/TSMC.1973.4309314)
+. See [`rasterize_canopy`](https://rdrr.io/pkg/lidR/man/rasterize.html)
+and the ForestTools `glcm()` help for raster and GLCM options.
+
+## See also
+
+Use `.metrics_texture` as a lidR formula with default arguments with
+1-unit cells.
 
 ## Examples
 
 ``` r
-library(lidR)
-library(lidRmetrics)
-LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
+if (requireNamespace("ForestTools", quietly = TRUE)) {
+  xy <- expand.grid(x = 0:3, y = 0:3)
+  metrics_texture(as.double(xy$x), as.double(xy$y), as.double(seq_len(nrow(xy))),
+                  pixel_size = 1)
+}
+#> $glcm_contrast
+#> [1] 47.05
 #> 
-                                                                                
-
-
-m1 <- cloud_metrics(las, ~metrics_texture(x = X, y = Y, z = Z, pixel_size = 1))
-#> Registered S3 method overwritten by 'stars':
-#>   method                  from
-#>   st_interpolate_aw.stars sf  
-
-m2 <- pixel_metrics(las, ~metrics_texture(x = X, y = Y, z = Z, pixel_size = 1), res = 20)
+#> $glcm_dissimilarity
+#> [1] 6.35
+#> 
+#> $glcm_homogeneity
+#> [1] 0.06332138
+#> 
+#> $glcm_ASM
+#> [1] 0.025
+#> 
+#> $glcm_entropy
+#> [1] 3.688879
+#> 
+#> $glcm_mean
+#> [1] 17.625
+#> 
+#> $glcm_variance
+#> [1] 67.28438
+#> 
+#> $glcm_correlation
+#> [1] 0.6503646
+#> 
 ```

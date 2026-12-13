@@ -4,7 +4,7 @@
 \name{metrics_texture}
 \alias{metrics_texture}
 \alias{.metrics_texture}
-\title{Canopy texture metrics}
+\title{Canopy height texture}
 \format{
 An object of class \code{formula} of length 2.
 }
@@ -14,41 +14,55 @@ metrics_texture(x, y, z, pixel_size, zmin = NA, chm_algorithm = NULL, ...)
 .metrics_texture
 }
 \arguments{
-\item{x, y, z}{X, Y, Z coordinates of a point cloud}
+\item{x, y}{Numeric horizontal coordinates in the input coordinate units,
+normally metres.}
 
-\item{pixel_size}{pixel size}
+\item{z}{Numeric point heights in metres, typically normalized heights above ground.}
 
-\item{zmin}{numeric. Minimum \code{z} value. If set, \code{z} values (heights) below are ignored in calculations.}
+\item{pixel_size}{Horizontal grid cell width in the same units as \code{x} and \code{y}.}
 
-\item{chm_algorithm}{Function used to generate the CHM. By default \code{lidR::p2r(na.fill = lidR::knnidw())} is used.}
+\item{zmin}{Optional height cutoff in metres. The default, \code{NA}, uses all
+heights. A supplied cutoff retains only heights strictly greater than \code{zmin}.}
 
-\item{...}{additional parameters passed to \code{ForestTools::glcm()}.}
+\item{chm_algorithm}{lidR canopy rasterization algorithm. The default,
+\code{NULL}, uses \code{lidR::p2r(na.fill = lidR::knnidw())}.}
+
+\item{...}{Additional arguments passed to \code{ForestTools::glcm()}.}
 }
 \value{
-A list. GLCM metrics.
+A named list of GLCM statistics. The documented default backend
+  returns contrast, dissimilarity, homogeneity, angular second moment,
+  entropy, mean, variance and correlation in grey-level units or as
+  dimensionless statistics. An empty point selection or a failed GLCM
+  calculation returns an empty list. Rasterization can report errors.
 }
 \description{
-Generates a suite of GLCM (Grey-Level Co-Occurence Matrix) metrics of a canopy height model (CHM). CHM is calculated on the fly
-to allow easy integration with e.g. \code{lidR::pixel_metrics} function.
+Create a canopy height model (CHM) from the point cloud and summarize
+adjacent canopy heights using a grey-level co-occurrence matrix (GLCM).
 }
 \details{
-The canopy heights are rounded to three decimal places and
-remaining missing cells are set to zero before calculating GLCM metrics.
-With terra output and default GLCM settings, the native path supports
-ForestTools 1.0.3 with GLCMTextures 0.6.3. With lidR 4.3.3,
-fully occupied grids at supported power-of-two resolutions can also use
-native canopy maxima. Grids with gaps use lidR's default interpolation.
-Custom canopy algorithms, GLCM arguments and unsupported configurations
-use \code{lidR::rasterize_canopy()} and \code{ForestTools::glcm()}.
+Canopy heights are rounded to three decimal places and remaining
+  missing cells are set to zero before computing texture. With terra output
+  and default GLCM settings, the native path supports ForestTools 1.0.3 and
+  GLCMTextures 0.6.3. With lidR 4.3.3, fully occupied grids at supported
+  power-of-two resolutions can also use native canopy maxima. Grids with
+  gaps use lidR's default interpolation. Custom algorithms, GLCM options
+  and unsupported configurations use lidR and ForestTools implementations.
 }
 \examples{
-library(lidR)
-library(lidRmetrics)
-LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
-
-m1 <- cloud_metrics(las, ~metrics_texture(x = X, y = Y, z = Z, pixel_size = 1))
-
-m2 <- pixel_metrics(las, ~metrics_texture(x = X, y = Y, z = Z, pixel_size = 1), res = 20)
+if (requireNamespace("ForestTools", quietly = TRUE)) {
+  xy <- expand.grid(x = 0:3, y = 0:3)
+  metrics_texture(as.double(xy$x), as.double(xy$y), as.double(seq_len(nrow(xy))),
+                  pixel_size = 1)
+}
+}
+\references{
+Haralick, R. M., Shanmugam, K. and Dinstein, I. (1973).
+  Textural features for image classification.
+  \doi{10.1109/TSMC.1973.4309314}. See \code{\link[lidR]{rasterize_canopy}}
+  and the ForestTools \code{glcm()} help for raster and GLCM options.
+}
+\seealso{
+Use \code{.metrics_texture} as a lidR formula with default arguments with 1-unit cells.
 }
 \keyword{datasets}

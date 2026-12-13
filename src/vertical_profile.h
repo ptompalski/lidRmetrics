@@ -5,6 +5,8 @@
 
 namespace lidrmetrics {
 
+// Borrow ascending breaks and count scalar heights or a sorted height range.
+// Supports R hist() endpoint and closure conventions.
 class HeightBins {
 public:
     using Iterator = std::vector<double>::const_iterator;
@@ -13,8 +15,8 @@ public:
         : first_(breaks), last_(breaks + size - 1), right_closed_(right_closed),
           include_lowest_(include_lowest), counts_(size - 1) {}
 
-    bool add(double height);
-    bool add_sorted(Iterator first, Iterator last);
+    bool add(double height); // false when the height falls outside the bins
+    bool add_sorted(Iterator first, Iterator last); // false when an endpoint is outside
     const std::vector<std::size_t>& counts() const { return counts_; }
 
 private:
@@ -29,6 +31,7 @@ private:
 std::optional<std::vector<double>> histogram_breaks(const double* breaks, std::size_t size,
     double range, bool right_closed, bool include_lowest);
 
+// Shannon entropy in nats divided by log(number of bins), as in lidR.
 double normalized_entropy(const std::vector<std::size_t>& counts);
 
 struct LadSummary {
@@ -39,6 +42,8 @@ struct LadSummary {
     double sum;
 };
 
+// Apply the lidR LAD gap fraction to counts. Extinction includes layer thickness.
+// Return no result if all layers are missing or the finite sum is unrepresentable.
 std::optional<LadSummary> summarize_lad(const std::vector<std::size_t>& counts, double extinction);
 
 } // namespace lidrmetrics

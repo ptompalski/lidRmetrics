@@ -17,4 +17,11 @@ The result of calling `rhs(lhs)`.
 \description{
 See \code{magrittr::\link[magrittr:pipe]{\%>\%}} for details.
 }
+\examples{
+c(1, 2, 3) \%>\% mean()
+}
+\references{
+The \code{\link[magrittr:pipe]{magrittr pipe}} defines the
+  evaluation and placeholder rules.
+}
 \keyword{internal}

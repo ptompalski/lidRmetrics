@@ -123,7 +123,7 @@ Indices. Photogrammetric Engineering and Remote Sensing, 77(3), 261-269
 
 #### Cumulative point density - `metrics_canopydensity()`
 
-Canopy density metrics as defined by Woods et al. 2008. Elevation range
+Divide the retained height range into equal-width intervals. With the default 10 intervals, `zpcum3` reports the cumulative percentage in the first three bins. The minimum-height returns are excluded from the counts and denominator. The topmost cumulative value is omitted.
 is divided into 10 equal intervals, and the cumulative proportion of
 returns in each interval is calculated. For example, zpcum3 is a
 cumulative percentage of returns located in lower 30% of maximum
@@ -171,7 +171,7 @@ intervals. Default intervals are: 0, 0.15, 2, 5, 10, 20, and 30.
 - `n_first`, `n_intermediate`, `n_last`, `n_single`, `n_multiple` -
   Number of returns by echo types (First, Intermediate, Last; and
   Single, Multiple)
-- `p_first`, `p_intermediate`, `p_last`, `p_single`, `p_multiple` -
+- `p_first`, `p_intermidiate`, `p_last`, `p_single`, `p_multiple` -
   Proportion of returns by echo types (First, Intermediate, Last; and
   Single, Multiple)
 - `ratio_last_first`, `ratio_intermediate_first`,
@@ -196,13 +196,13 @@ within each pixel.
 
 #### Metrics calculated using voxels - `metrics_voxels()`
 
-A set of metrics calculated in a voxel space. For convenience, a point
+Generate voxels from the point cloud and summarize occupied cells. A supplied `zmin` cutoff applies to rounded voxel heights.
 cloud is converted to a voxel space on the fly, without the need of
 using additional processing steps. Note, that because of the additional
 computation required to convert a point cloud to voxels, calculating
 voxel-based metrics is markedly slower than other metrics\_\* functions.
 
-- `vn` - total number of voxels
+- `vn` - number of occupied voxels
 - `vFRall`, `vFRcanopy` - filled ratio; FRall - a ratio between the
   number of filled voxels and all voxels located in the maximum extent
   of the point cloud. In case of FRcanopy empty voxels above the canopy
@@ -253,7 +253,7 @@ See: <http://lastools.org/download/lascanopy_README.txt>
 
 #### GLCM (Grey-Level Co-Occurence Matrix) metrics of a canopy height model (CHM) - `metrics_texture()`
 
-`glcm_mean`, `glcm_variance`, `glcm_autoCorrelation`,
+With the supported ForestTools 1.0.3 defaults, outputs include `glcm_contrast`, `glcm_dissimilarity`, `glcm_homogeneity`, `glcm_ASM`, `glcm_entropy`, `glcm_mean`, `glcm_variance` and `glcm_correlation`. Custom ForestTools options determine the output statistics.
 `glcm_cProminence`, `glcm_cShade`, `glcm_cTendency`, `glcm_contrast`,
 `glcm_correlation`, `glcm_differenceEntropy`, `glcm_dissimilarity`,
 `glcm_energy`, `glcm_entropy`, `glcm_homogeneity1`, `glcm_homogeneity2`,

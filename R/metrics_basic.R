@@ -1,41 +1,31 @@
-#' Basic metrics
-#' 
-#' Most common descriptive statistics used to characterize the vertical distribution of points in a point cloud.
-#' 
-#' @param z Z coordinate of the point cloud (point heights)
-#' @param zmin numeric. Minimum \code{z} value. If set, \code{z} values (heights) below are ignored in calculations.
-#' @return A set of descriptive statistics including: total number of points, maximum height, minimum height, mean height, 
-#' variance of height, standard deviation of height, coefficient of variation of height, skewness and kurtosis of height.
+#' Basic height statistics
+#'
+#' Summarize the vertical distribution of a point cloud.
+#'
+#' @param z Numeric point heights in metres, typically normalized heights above ground.
+#' @param zmin Optional height cutoff in metres. The default, \code{NA}, uses all
+#'   heights. A supplied cutoff retains only heights strictly greater than \code{zmin}.
+#' @seealso Use \code{.metrics_basic} as a lidR formula with default arguments.
+#' @return A named list with the point count (\code{n}), maximum, minimum and mean
+#'   height in metres (\code{zmax}, \code{zmin}, \code{zmean}), sample variance in
+#'   squared metres (\code{zvar}), sample standard deviation in metres (\code{zsd}),
+#'   coefficient of variation in percent (\code{zcv}), and dimensionless skewness
+#'   and kurtosis (\code{zskew}, \code{zkurt}). Skewness and kurtosis use population
+#'   central moments. Kurtosis is reported without subtracting three.
+#'   An empty selection yields missing values. Undefined ratios can be \code{NaN}
+#'   or infinite.
+#' @references R implementations of \code{\link[stats]{var}} and \code{\link[stats]{sd}}.
 #' @export
-#' 
 #' @examples
-#' library(lidR)
-#' library(lidRmetrics)
-#' LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-#' las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
-#' 
-#' #================
-#' # CLOUD METRICS
-#' #================
-#' 
-#' m1 <- cloud_metrics(las, ~metrics_basic(z = Z))
-#' 
-#' #================
-#' # PIXEL METRICS
-#' #================
-#' 
-#' m2 <- pixel_metrics(las, ~metrics_basic(z = Z), res = 20)
-#' 
-#' 
-#' #================
-#' # PLOT METRICS
-#' #================
-#' 
-#' shpfile <- system.file("extdata", "efi_plot.shp", package="lidR")
-#' inventory <- sf::st_read(shpfile, quiet = TRUE)
-#' 
-#' m3 <- plot_metrics(las, ~metrics_basic(z = Z,  zmin = 2), inventory, radius = 11.28)
-
+#' metrics_basic(c(0, 1, 3, 5), zmin = 1)
+#'
+#' las <- lidR::readLAS(system.file("extdata", "Megaplot.laz", package = "lidR"))
+#' lidR::cloud_metrics(las, .metrics_basic)
+#' if (requireNamespace("sf", quietly = TRUE)) {
+#'   plots <- sf::st_read(system.file("extdata", "efi_plot.shp", package = "lidR"),
+#'                        quiet = TRUE)
+#'   lidR::plot_metrics(las, ~metrics_basic(Z, zmin = 2), plots, radius = 11.28)
+#' }
 
 metrics_basic <- function(z, zmin=NA) {
   if(!is.na(zmin))  assert_is_a_number(zmin)
@@ -47,6 +37,7 @@ metrics_basic <- function(z, zmin=NA) {
   metrics_basic_legacy(z, zmin)
 }
 
+# Evaluate the pinned R definitions when the native basic kernel declines the input.
 metrics_basic_legacy <- function(z, zmin) {
   if (!is.na(zmin)) z <- z[z>zmin]
   

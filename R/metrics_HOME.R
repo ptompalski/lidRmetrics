@@ -1,25 +1,23 @@
-
-
 #' Height of median energy (HOME)
-#' 
-#' The function provided here aims to mimic the HOME metric, which is a metric typically used with full-waveform lidar. 
-#' HOME is calculated by identifying an elevation that splits the total intensity into two equal parts. Function is based
-#' on a similar metric implemented in LAStools.
-#' 
+#'
+#' Estimate the discrete-return analogue of the full-waveform height of median energy.
+#'
 #' @inheritParams metrics_basic
-#' @param i Intensity 
-#' @return Height of median energy
+#' @param i Numeric intensity for each height, in the input sensor's intensity units.
+#' @seealso Use \code{.metrics_HOME} as a lidR formula with default arguments.
+#' @return A list with \code{HOME}, a selected height in metres. An empty
+#'   selection yields a zero-length height vector.
+#' @details The function compares inclusive intensity sums from the bottom and
+#'   the top and selects the height with the smallest absolute difference.
+#'   Search proceeds in descending height order, preserving input order within
+#'   tied heights. The first minimum wins.
+#' @references Drake, J. B. et al. (2002). Estimation of tropical forest structural
+#'   characteristics using large-footprint lidar. Remote Sensing of Environment,
+#'   79, 305–319. \doi{10.1016/S0034-4257(01)00281-4}.
+#'   The discrete-return approach was adapted from LAStools.
 #' @export
-#' 
 #' @examples
-#' library(lidR)
-#' library(lidRmetrics)
-#' LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-#' las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
-#' 
-#' m1 <- cloud_metrics(las, ~metrics_HOME(z = Z, i = Intensity))
-#' 
-#' m2 <- grid_metrics(las, ~metrics_HOME(z = Z, i = Intensity), res = 20)
+#' metrics_HOME(c(1, 3, 5), c(4, 8, 4))
 
 metrics_HOME <- function(z, i, zmin=NA) {
   if(!is.na(zmin))  assert_is_a_number(zmin)
@@ -29,6 +27,8 @@ metrics_HOME <- function(z, i, zmin=NA) {
   metrics_HOME_legacy(z, i, zmin)
 }
 
+# Dispatch matching height and intensity vectors.
+# Set 3 may supply sorted, zero-based indices.
 native_home <- function(z, i, zmin, order = NULL) {
   if (is.vector(z, "numeric") && is.vector(i, "numeric") &&
       length(z) == length(i) && is.vector(zmin) && (is.na(zmin) || is.finite(zmin))) {
@@ -36,6 +36,7 @@ native_home <- function(z, i, zmin, order = NULL) {
   }
 }
 
+# Apply the original inclusive cumulative sums with dplyr's stable sorting and filtering.
 metrics_HOME_legacy <- function(z, i, zmin) {
   D <- data.frame(z, i)
   

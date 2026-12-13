@@ -317,11 +317,30 @@ Windows `R CMD check --no-manual`
 passed 2,219 expectations with zero errors and warnings and four existing
 notes. [Phase 6 results](benchmarks/PHASE6.md)
 
-### Phase 7 — Release readiness
-- [ ] Full test suite, R CMD check, CI across platforms, package documentation, NEWS.md, dependency cleanup, reproducible performance report.
-- [ ] Confirm GPL-3 notices and citation/attribution; document approved behaviour changes and migration implications.
-- [ ] Review version bump to 0.2.0 and release/merge only after owner approval.
-Acceptance: measured performance and correctness evidence, no unreviewed scientific changes.
+### Phase 7 — Test coverage and documentation
+
+- [x] Extend the full test suite to achieve 100% line coverage in both R and C++ package code. Exercise normal inputs, edge cases, errors, legacy fallbacks and lidR integration. Record reproducible coverage commands and per-file results.
+- [x] Document every function consistently. Describe its purpose, inputs, defaults, units, outputs and edge-case behaviour. Include a runnable example and cite the relevant scientific method, algorithm or implementation source. Use roxygen2 for public R help and source documentation for internal R and C++ functions. Check formula shortcuts, metric sets and vignettes against the same definitions.
+- [ ] Run the full suite and `R CMD check` with examples enabled. Verify CI on Linux, Windows and macOS and test the declared minimum R version.
+- [x] Review dependencies, confirm GPL-3 notices and attribution, and update `NEWS.md` with approved behaviour changes and migration implications. Consolidate the reproducible performance results.
+
+Phase 7 is complete when the full suite passes, the R and C++ coverage reports
+each show 100% line coverage, and the documentation review confirms that every
+function has a verified example and references.
+
+The Phase 6 baseline (`c1c16eb`) covered 573 of 607 R lines (94.40%) and
+923 of 932 C++ lines (99.03%) with covr and GCC on Windows. The Phase 7
+working tree covered all 606 R and 932 C++ lines measured by covr.
+The opt-in long-vector test covers promotion beyond the R integer count
+limit. See the [per-file results and reproduction commands](benchmarks/PHASE7.md).
+
+Windows `R CMD check --no-manual` passed 2,252 expectations, all examples
+and the vignette with zero errors, zero warnings and two existing notes.
+The last pushed commit (`54f8ccf`) passed the Linux, Windows and macOS checks in
+[GitHub Actions run 49038977065](https://github.com/ptompalski/lidRmetrics/actions/runs/49038977065).
+Hosted checks for the Phase 7 worktree and a check at the declared R 3.5.1
+minimum remain pending. The [performance summary](benchmarks/PERFORMANCE.md)
+collects the measured results. The Phase 7 smoke run passed all nine cases.
 
 ### Phase 8 — Future lasR integration (separate scope)
 - [ ] Review then-current lasR architecture and discuss approach with its maintainer; decide upstream native metric contribution vs external native registration API.
@@ -359,5 +378,6 @@ Acceptance: separate agreed scope, integration design and measured tests. At aud
   Phase 5B completed the KDE reporting and set 3 integration. Review rumple
   threshold propagation separately before changing its outputs.
 - Phase 6 accelerated default texture calls and kept lidR canopy interpolation
-  and the ForestTools fallback. Phase 7 covers release documentation and
-  verification, including hosted cross-platform CI and minimum-R testing.
+  and the ForestTools fallback. Phase 7 targets 100% R and C++ line coverage
+  and consistent function documentation with examples and references. It
+  also covers hosted cross-platform CI and minimum-R testing.

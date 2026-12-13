@@ -2,6 +2,8 @@
 #slightly modified voxel generation function from lidR
 #always returning full set of voxels: with and without points
 #this is needed to calculate the FR metric
+# Return the union of occupied rounded voxel coordinates and the regular grid.
+# Empty cells have NA counts.
 create_voxels <- function(x, y, z, vox_size=1, zmin = NA) {
   
   D <-  data.table::data.table(
@@ -49,6 +51,8 @@ create_voxels <- function(x, y, z, vox_size=1, zmin = NA) {
 ### vertical rumple and other histogram variability metrics ####
 # to be used with metrics_voxels()
 
+# Compute the original scaled-histogram metrics from occupied heights.
+# Short or single-bin profiles retain missing values.
 metrics_voxstructure <- function(z, vox_size) {
 
   vzrumple <- vzsd <- vzcv <- NA_real_
@@ -61,7 +65,7 @@ metrics_voxstructure <- function(z, vox_size) {
     if (length(brks) > 1) {
 
       # calculate frequencies
-      v_hist <- hist(z, breaks=brks,  plot=F)
+      v_hist <- graphics::hist(z, breaks=brks, plot=FALSE)
 
       # normalize frequencies (0,1)
       freq <- v_hist$counts
@@ -76,7 +80,7 @@ metrics_voxstructure <- function(z, vox_size) {
       vzrumple <- flength/fheight
 
       #other metrics
-      vzsd <- sd(freq)
+      vzsd <- stats::sd(freq)
       vzcv <- vzsd / mean(freq) * 100
 
 

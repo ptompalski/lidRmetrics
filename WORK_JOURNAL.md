@@ -177,3 +177,36 @@ Append a dated entry after each substantive development session. See AGENTS.md f
 ## 2026-12-13 — Phase 6 commit preparation
 
 - Reviewed the Phase 6 working tree on `dev` after the separate complexity roadmap commit `54f8ccf`. The recorded Windows package check passed 2,219 expectations and the full benchmark recorded parity on all 72 cases. The commit collects the Phase 6 work and the pending Phase 5B verification notes. Git had no configured author identity, so use the existing repository identity for this commit. Phase 7 remains the next planned task.
+
+## 2026-12-13 — Phase 7 scope revision
+
+- Updated `PLAN.md` to focus Phase 7 on 100% line coverage in both R and C++ and consistent documentation for every function, with runnable examples and references. Removed version-bump, release and merge tasks from Phase 7. The next step is to measure current coverage and inventory the function documentation.
+
+## 2026-12-13 — Phase 7 coverage baseline and documentation inventory
+
+- Started on local `dev` at `c1c16eb` with the existing Phase 7 edits. Ran the Phase 6 suite under covr 4.1.0, Windows R 4.6.1 and GCC/gcov 14.3.0. The baseline covered 573/607 R lines and 923/932 C++ lines. Used `TZ=UTC` after the first attempt exposed timezone warnings from the Windows host during raster parity tests.
+- Confirmed that the last pushed commit, `54f8ccf`, passed the existing Linux, Windows and macOS matrix (run 49038977065). The Phase 7 working tree still needs its own checks. The available Windows R installations are 4.3.3 and 4.6.1.
+- Inventoried the public functions, formula shortcuts, legacy paths and native bindings. Started the roxygen review and added targeted tests for uncovered validation, fallback and precision cases. No benchmark timings were collected in this step.
+
+## 2026-12-13 — Phase 7 local verification
+
+- Completed the coverage and documentation work on `dev`. The regular suite covers the legacy fallback paths and the opt-in 8 GiB long-vector test covers native count promotion beyond R's integer limit. `Rscript --vanilla benchmarks/coverage.R benchmarks/results/phase7-coverage` with `LIDRMETRICS_TEST_LONG_VECTOR=true` measured 606/606 R and 932/932 C++ executable lines. covr omits generated Rcpp glue. GCC counts that wrap to negative reported values still record execution. [Per-file results and method](benchmarks/PHASE7.md)
+- Regenerated help and namespace metadata with roxygen2 7.3.2. The namespace and Rcpp generated binding sources matched the initial versions. The installed help audit found an alias, runnable example and reference for all 37 exports. All 18 formula shortcuts matched the pinned reference through `lidR::cloud_metrics()` in 36 assertions. All 20 fixture hashes matched `aa9f66f`.
+- Ran Windows `R CMD build` and `R CMD check --no-manual` with R 4.6.1 and GCC 14.3.0. The check passed 2,252 expectations and ran the help examples and vignette with zero errors and warnings. The two existing notes concerned the top-level GPL license file and three lidR internal calls. The R-independent C++17 syntax check and `git diff --check` passed.
+- Ran `Rscript --vanilla benchmarks/benchmark.R smoke` against the checked installation. All nine cases passed parity. The largest absolute difference was `1.80133685745432e-13`. Three-trial medians for the 2,000-point vector, 8,000-point raster and 32,000-point catalog set 2 calls were 0.321 ms, 108.54 ms and 1.171 s. Their IQRs were 0.014 ms, 0.99 ms and 0.011 s. The local results are in `benchmarks/results/smoke-d48c6a9e7ba7/`. Existing paired timings and their baselines are indexed in `benchmarks/PERFORMANCE.md`.
+- Removed the redundant empty-data guard after rumple's height-count check, reused the signed histogram shift for either closure, and qualified the R fallback calls. The dependency review retains the existing dependencies and GPL-3 attribution. `NEWS.md` records migration implications of the previously approved echo2 correction.
+- The last pushed commit passed all three hosted CI jobs. The Phase 7 working tree still needs a hosted run. R 3.5.1 and a compatible dependency/toolchain combination are unavailable in this workspace, so the minimum-version check remains open. Next, verify the Phase 7 source in the hosted matrix and on the declared minimum R. The checklist entry remains open in `PLAN.md`.
+
+Changed files
+
+- Repository root — `.Rbuildignore`, `.gitignore`, `DESCRIPTION`, `NEWS.md`, `PLAN.md`, `README.md`, `README.rmd`, `WORK_JOURNAL.md`.
+- R — `R/height_statistics.R`, `R/lidRmetrics-package.R`, `R/metrics_HOME.R`, `R/metrics_Lmoments.R`, `R/metrics_basic.R`, `R/metrics_canopydensity.R`, `R/metrics_dispersion.R`, `R/metrics_echo.R`, `R/metrics_echo2.R`, `R/metrics_interval.R`, `R/metrics_kde.R`, `R/metrics_lad.R`, `R/metrics_lefsky.R`, `R/metrics_percabove.R`, `R/metrics_percentiles.R`, `R/metrics_rumple.R`, `R/metrics_sets.R`, `R/metrics_texture.R`, `R/metrics_voxels.R`, `R/utils-pipe.R`, `R/utils.R`, `R/utils_assert.R`.
+- benchmarks — `benchmarks/README.md`, `benchmarks/PERFORMANCE.md`, `benchmarks/PHASE7.md`, `benchmarks/coverage.R`.
+- man — `man/metrics_HOME.Rd`, `man/metrics_Lmoments.Rd`, `man/metrics_basic.Rd`, `man/metrics_canopydensity.Rd`, `man/metrics_dispersion.Rd`, `man/metrics_echo.Rd`, `man/metrics_echo2.Rd`, `man/metrics_interval.Rd`, `man/metrics_kde.Rd`, `man/metrics_lad.Rd`, `man/metrics_lefsky.Rd`, `man/metrics_percabove.Rd`, `man/metrics_percentiles.Rd`, `man/metrics_rumple.Rd`, `man/metrics_sets.Rd`, `man/metrics_texture.Rd`, `man/metrics_voxels.Rd`, `man/pipe.Rd`, `man/lidRmetrics-package.Rd`.
+- src — `src/height_distribution.h`, `src/heights.h`, `src/raster_grid.h`, `src/rcpp_interface.cpp`, `src/returns.h`, `src/rumple.h`, `src/texture.h`, `src/vertical_profile.cpp`, `src/vertical_profile.h`, `src/voxels.h`.
+- vignettes — `vignettes/Custom_metric_sets.Rmd`.
+- tests — `tests/testthat/test-phase7.R`.
+
+## 2026-12-13 — Phase 7 commit preparation
+
+- The user requested a local commit on `dev`. Reviewed the worktree and confirmed that the changes match the Phase 7 file list above. Git has no configured author, so the commit uses the existing repository author identity for this invocation. The preceding entry records verification and the remaining hosted CI and minimum-R checks.

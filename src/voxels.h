@@ -28,14 +28,17 @@ struct VerticalStructure {
     double cv;
 };
 
+// Filter already-rounded XYZ by Z and return unique cells sorted lexicographically.
 std::optional<std::vector<Voxel>> occupied_voxels(const double* x, const double* y,
                                                  const double* z, std::size_t size,
                                                  double cutoff);
 
+// Count occupancy and adapted Lefsky classes using the union of regular axes and occupied cells.
 VoxelCounts count_voxels(const std::vector<Voxel>& occupied,
                          const double* x, std::size_t nx, const double* y, std::size_t ny,
                          const double* z, std::size_t nz);
 
+// Compute the legacy voxel histogram summaries from R hist() counts and bin edges.
 VerticalStructure vertical_structure(const int* counts, const double* breaks,
                                      std::size_t bins, double vox_size);
 

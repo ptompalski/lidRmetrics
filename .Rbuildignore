@@ -8,3 +8,5 @@
 ^PLAN\.md$
 ^WORK_JOURNAL\.md$
 ^benchmarks$
+^src/.*\.gc(da|no)$
+^plan_metrics_complexity\.md$

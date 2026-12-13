@@ -1,36 +1,27 @@
-#' Dispersion metrics
-#' 
-#' Metrics characterizing the dispersion of point heights 
-#' 
+#' Height dispersion and vertical complexity
+#'
+#' Summarize height spread and the distribution of returns among vertical layers.
+#'
 #' @inheritParams metrics_basic
-#' @param dz Numeric. Layer thickness to use when calculating entropy and VCI.
-#' @param zmax Numeric. Maximum elevation for an entropy normalized to zmax.
-#' @return A list. Calculated metrics include:
-#' \itemize{
-#' \item \code{ziqr} interquartile distance
-#' \item \code{zMADmean} mean absolute deviation (MAD) around the mean
-#' \item \code{zMADmedian} mean absolute deviation (MAD) around the median
-#' \item \code{CRR} canopy relief ratio
-#' \item \code{zentropy} entropy
-#' \item \code{VCI} vertical complexity index. Optional - calculated only if the \code{zmax} parameter is provided.
-#' 
-#' }
-
-#' @details
-#' When calculating \code{zentropy} and \code{VCI}, \code{z} values below 0 are removed.
-#' 
+#' @param dz Layer thickness in metres for entropy and VCI. The default is 1.
+#' @param zmax Upper height limit in metres for VCI. The default, \code{NA},
+#'   omits VCI.
+#' @seealso Use \code{.metrics_dispersion} as a lidR formula with default arguments.
+#' @return A named list with interquartile range (\code{ziqr}), mean absolute
+#'   deviation around the mean (\code{zMADmean}), and unscaled median absolute
+#'   deviation around the median (\code{zMADmedian}), all in metres. It also
+#'   contains the dimensionless canopy relief ratio (\code{CRR}), normalized
+#'   entropy (\code{zentropy}) and, when requested, vertical complexity index
+#'   (\code{VCI}).
+#' @details The canopy relief ratio is (mean - minimum) / (maximum - minimum).
+#'   Entropy and VCI use strictly positive heights. Entropy derives its upper
+#'   limit from the data and VCI uses \code{zmax}. Empty selections give missing
+#'   values. A constant height makes the relief ratio undefined.
+#' @references \code{\link[lidR]{entropy}} and \code{\link[lidR]{VCI}} describe
+#'   the profile definitions and references.
 #' @export
-#' 
 #' @examples
-#' library(lidR)
-#' library(lidRmetrics)
-#' LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-#' las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
-#' 
-#' m1 <- cloud_metrics(las, ~metrics_dispersion(z = Z))
-#' 
-#' m2 <- pixel_metrics(las, ~metrics_dispersion(z = Z, dz = 2, zmax = 30), res = 20)
-
+#' metrics_dispersion(c(-1, 0, 1, 2, 3, 5), dz = 1, zmax = 6)
 
 metrics_dispersion <- function(z, dz=1, zmin=NA, zmax=NA) {
   
@@ -58,7 +49,7 @@ metrics_dispersion <- function(z, dz=1, zmin=NA, zmax=NA) {
   
   if (length(z)!=0) { #check if z is empty
     
-    out$ziqr = IQR(z) # Interquartile distance 
+    out$ziqr = stats::IQR(z)
     
     # AAD (Average Absolute Deviation):
     # https://en.wikipedia.org/wiki/Average_absolute_deviation
@@ -67,7 +58,7 @@ metrics_dispersion <- function(z, dz=1, zmin=NA, zmax=NA) {
     out$zMADmean = mean(abs(z - mean(z)))
     
     # MAD around the median - Median absolute deviation (median of the absolute deviations from the data's median)
-    out$zMADmedian = median(abs(z - median(z)))
+    out$zMADmedian = stats::median(abs(z - stats::median(z)))
     
     # Canopy relief ratio ((mean - min) / (max – min))
     out$CRR = ((mean(z) - min(z)) / (max(z) - min(z)))
@@ -76,6 +67,7 @@ metrics_dispersion <- function(z, dz=1, zmin=NA, zmax=NA) {
   dispersion_profile(out, if (length(z)) z[z > 0] else numeric(), dz, zmax)
 }
 
+# Append lidR entropy and optional VCI from strictly positive retained heights.
 dispersion_profile <- function(out, positive, dz, zmax) {
   if (!is.na(zmax)) out$VCI <- NA_real_
   if (length(positive)) {

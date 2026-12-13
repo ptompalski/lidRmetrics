@@ -56,8 +56,8 @@ std::optional<std::vector<double>> histogram_breaks(const double* breaks, std::s
     const double shift = right_closed ? fuzz : -fuzz;
     for (double& edge : edges) edge += shift;
     if (include_lowest) {
-        if (right_closed) edges.front() = breaks[0] - fuzz;
-        else edges.back() = breaks[size - 1] + fuzz;
+        const auto outer = right_closed ? 0 : size - 1;
+        edges[outer] = breaks[outer] - shift;
     }
     return edges;
 }

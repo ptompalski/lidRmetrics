@@ -7,7 +7,8 @@
 
 namespace lidrmetrics {
 
-// Zero-based indices in input order, or no result if the legacy grid is unusable.
+// Keep the first maximum Z in each lidR highest() cell. Return the zero-based
+// indices in input order, or no result if the aligned grid is unusable.
 std::optional<std::vector<int>> rumple_indices(const double* x, const double* y,
                                                const double* z, std::size_t size,
                                                double pixel_size);

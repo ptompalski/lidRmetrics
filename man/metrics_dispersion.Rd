@@ -4,7 +4,7 @@
 \name{metrics_dispersion}
 \alias{metrics_dispersion}
 \alias{.metrics_dispersion}
-\title{Dispersion metrics}
+\title{Height dispersion and vertical complexity}
 \format{
 An object of class \code{formula} of length 2.
 }
@@ -14,40 +14,41 @@ metrics_dispersion(z, dz = 1, zmin = NA, zmax = NA)
 .metrics_dispersion
 }
 \arguments{
-\item{z}{Z coordinate of the point cloud (point heights)}
+\item{z}{Numeric point heights in metres, typically normalized heights above ground.}
 
-\item{dz}{Numeric. Layer thickness to use when calculating entropy and VCI.}
+\item{dz}{Layer thickness in metres for entropy and VCI. The default is 1.}
 
-\item{zmin}{numeric. Minimum \code{z} value. If set, \code{z} values (heights) below are ignored in calculations.}
+\item{zmin}{Optional height cutoff in metres. The default, \code{NA}, uses all
+heights. A supplied cutoff retains only heights strictly greater than \code{zmin}.}
 
-\item{zmax}{Numeric. Maximum elevation for an entropy normalized to zmax.}
+\item{zmax}{Upper height limit in metres for VCI. The default, \code{NA},
+omits VCI.}
 }
 \value{
-A list. Calculated metrics include:
-\itemize{
-\item \code{ziqr} interquartile distance
-\item \code{zMADmean} mean absolute deviation (MAD) around the mean
-\item \code{zMADmedian} mean absolute deviation (MAD) around the median
-\item \code{CRR} canopy relief ratio
-\item \code{zentropy} entropy
-\item \code{VCI} vertical complexity index. Optional - calculated only if the \code{zmax} parameter is provided.
-
-}
+A named list with interquartile range (\code{ziqr}), mean absolute
+  deviation around the mean (\code{zMADmean}), and unscaled median absolute
+  deviation around the median (\code{zMADmedian}), all in metres. It also
+  contains the dimensionless canopy relief ratio (\code{CRR}), normalized
+  entropy (\code{zentropy}) and, when requested, vertical complexity index
+  (\code{VCI}).
 }
 \description{
-Metrics characterizing the dispersion of point heights
+Summarize height spread and the distribution of returns among vertical layers.
 }
 \details{
-When calculating \code{zentropy} and \code{VCI}, \code{z} values below 0 are removed.
+The canopy relief ratio is (mean - minimum) / (maximum - minimum).
+  Entropy and VCI use strictly positive heights. Entropy derives its upper
+  limit from the data and VCI uses \code{zmax}. Empty selections give missing
+  values. A constant height makes the relief ratio undefined.
 }
 \examples{
-library(lidR)
-library(lidRmetrics)
-LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
-
-m1 <- cloud_metrics(las, ~metrics_dispersion(z = Z))
-
-m2 <- pixel_metrics(las, ~metrics_dispersion(z = Z, dz = 2, zmax = 30), res = 20)
+metrics_dispersion(c(-1, 0, 1, 2, 3, 5), dz = 1, zmax = 6)
+}
+\references{
+\code{\link[lidR]{entropy}} and \code{\link[lidR]{VCI}} describe
+  the profile definitions and references.
+}
+\seealso{
+Use \code{.metrics_dispersion} as a lidR formula with default arguments.
 }
 \keyword{datasets}

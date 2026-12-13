@@ -107,3 +107,6 @@ See [BASELINE.md](BASELINE.md) for the Phase 0 run and
 [PHASE1.md](PHASE1.md), [PHASE2.md](PHASE2.md), [PHASE3.md](PHASE3.md),
 [PHASE4.md](PHASE4.md), [PHASE5A.md](PHASE5A.md) and [PHASE5B.md](PHASE5B.md)
 for native implementation results.
+
+The [performance summary](PERFORMANCE.md) brings the measured workloads and
+their comparison baselines together.

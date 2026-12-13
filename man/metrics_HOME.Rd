@@ -14,28 +14,36 @@ metrics_HOME(z, i, zmin = NA)
 .metrics_HOME
 }
 \arguments{
-\item{z}{Z coordinate of the point cloud (point heights)}
+\item{z}{Numeric point heights in metres, typically normalized heights above ground.}
 
-\item{i}{Intensity}
+\item{i}{Numeric intensity for each height, in the input sensor's intensity units.}
 
-\item{zmin}{numeric. Minimum \code{z} value. If set, \code{z} values (heights) below are ignored in calculations.}
+\item{zmin}{Optional height cutoff in metres. The default, \code{NA}, uses all
+heights. A supplied cutoff retains only heights strictly greater than \code{zmin}.}
 }
 \value{
-Height of median energy
+A list with \code{HOME}, a selected height in metres. An empty
+  selection yields a zero-length height vector.
 }
 \description{
-The function provided here aims to mimic the HOME metric, which is a metric typically used with full-waveform lidar. 
-HOME is calculated by identifying an elevation that splits the total intensity into two equal parts. Function is based
-on a similar metric implemented in LAStools.
+Estimate the discrete-return analogue of the full-waveform height of median energy.
+}
+\details{
+The function compares inclusive intensity sums from the bottom and
+  the top and selects the height with the smallest absolute difference.
+  Search proceeds in descending height order, preserving input order within
+  tied heights. The first minimum wins.
 }
 \examples{
-library(lidR)
-library(lidRmetrics)
-LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
-
-m1 <- cloud_metrics(las, ~metrics_HOME(z = Z, i = Intensity))
-
-m2 <- grid_metrics(las, ~metrics_HOME(z = Z, i = Intensity), res = 20)
+metrics_HOME(c(1, 3, 5), c(4, 8, 4))
+}
+\references{
+Drake, J. B. et al. (2002). Estimation of tropical forest structural
+  characteristics using large-footprint lidar. Remote Sensing of Environment,
+  79, 305–319. \doi{10.1016/S0034-4257(01)00281-4}.
+  The discrete-return approach was adapted from LAStools.
+}
+\seealso{
+Use \code{.metrics_HOME} as a lidR formula with default arguments.
 }
 \keyword{datasets}

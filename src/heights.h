@@ -12,6 +12,7 @@
 
 namespace lidrmetrics {
 
+// R's integer NA uses the minimum integer. Doubles must be finite.
 template <typename T>
 bool finite_input(T value) {
     if constexpr (std::is_integral_v<T>) {
@@ -30,6 +31,8 @@ struct Basic {
     double kurtosis = 0;
 };
 
+// Borrow z and cache summaries for heights strictly above the cutoff.
+// When height_order is supplied, sorted() emits zero-based retained indices.
 template <typename T>
 class Heights {
 public:
@@ -49,11 +52,13 @@ public:
         }
     }
 
+    // Check valid() before requesting summaries. Empty minima and maxima are sentinels.
     bool valid() const { return valid_; }
     std::size_t size() const { return count_; }
     double minimum() const { return minimum_; }
     double maximum() const { return maximum_; }
 
+    // Visit the retained values or original indices in input order.
     template <typename Function>
     void for_each(Function visit) const {
         for_each_retained([&](std::size_t j) { visit(z_[j]); });
@@ -66,6 +71,7 @@ public:
         }
     }
 
+    // Use the corrected mean used for real vectors by base R.
     double mean() {
         if (mean_) return *mean_;
         if (!std::isfinite(static_cast<double>(sum_))) {
@@ -106,6 +112,7 @@ public:
         return *sorted_;
     }
 
+    // Count heights strictly above level, using the cached sort if available.
     std::size_t count_above(double level) const {
         if (sorted_) {
             return sorted_->end() - std::upper_bound(sorted_->begin(), sorted_->end(), level);
@@ -129,6 +136,7 @@ private:
     std::optional<std::vector<double>> sorted_;
 };
 
+// Central moments and sample variance for the retained heights.
 template <typename T>
 std::optional<Basic> basic(Heights<T>& heights) {
     Basic out;
@@ -165,6 +173,8 @@ std::optional<Basic> basic(Heights<T>& heights) {
     return out;
 }
 
+// Compare inclusive intensity sums in both directions along an existing height order.
+// Return size for an empty subset, or no result when R must handle the input.
 template <typename Height, typename Intensity, typename Index>
 std::optional<std::size_t> home_from_order(const Height* z, const Intensity* intensity,
     std::size_t size, const Index* order, std::size_t retained) {
@@ -209,6 +219,7 @@ std::optional<std::size_t> home_from_order(const Height* z, const Intensity* int
     return best;
 }
 
+// Construct a stable height order for standalone HOME before comparing the sums.
 template <typename Height, typename Intensity>
 std::optional<std::size_t> home(const Height* z, const Intensity* intensity,
                                std::size_t size, double cutoff) {

@@ -4,7 +4,7 @@
 \name{metrics_kde}
 \alias{metrics_kde}
 \alias{.metrics_kde}
-\title{Kernel density estimation (KDE) metrics}
+\title{Peaks of the height kernel density estimate}
 \format{
 An object of class \code{formula} of length 2.
 }
@@ -14,38 +14,46 @@ metrics_kde(z, bw = 2, zmin = NA, npeaks = 4, ...)
 .metrics_kde
 }
 \arguments{
-\item{z}{Z coordinate of the point cloud (point heights)}
+\item{z}{Numeric point heights in metres, typically normalized heights above ground.}
 
-\item{bw}{Numeric. Smoothing bandwidth of the \code{stats::density} function. Note that the default value (\code{bw=2}) does not 
-correspond to the default \code{bw} parameter in \code{stats::density}.}
+\item{bw}{Numeric bandwidth in metres. The default is 2.}
 
-\item{zmin}{numeric. Minimum \code{z} value. If set, \code{z} values (heights) below are ignored in calculations.}
+\item{zmin}{Optional height cutoff in metres. The default, \code{NA}, uses all
+heights. A supplied cutoff retains only heights strictly greater than \code{zmin}.}
 
-\item{npeaks}{Numeric. Maximum number of recorded peaks. If the number of detected peaks is larger 
-than \code{npeaks}, only the peaks with highest density value are kept.}
+\item{npeaks}{Maximum number of peaks to report. The default is 4.}
 
-\item{...}{Other parameters of the \code{stats::density} function}
+\item{...}{Additional arguments passed to \code{\link[stats]{density}},
+which uses a Gaussian kernel by default.}
 }
 \value{
-A list. Number of peaks, elevation, and density value of each peak, distance (height difference) between peaks
+A named list with the total number of detected peaks
+  (\code{kde_peaks_count}), reported peak heights in metres
+  (\code{kde_peak*_elev}), density values (\code{kde_peak*_value}),
+  and adjacent height differences in metres (\code{kde_peak*_diff}).
+  Unused slots have missing values. The count and all slots are missing
+  for at most two heights. A density curve with no detected peaks
+  has a zero count.
 }
 \description{
-Kernel density estimation applied to the distribution of point cloud elevation (Z). KDE allows to 
-create a probability density function (using a Guassian kernel). The density function is then used to detect
-peaks (function maxima). Based on similar metric available in Fusion (see references), with significant differences
-in the list of output statistics as well as the default bandwidth used when estimating kernel density.
+Estimate the density of retained heights and detect local maxima on the
+resulting grid.
+}
+\details{
+When more peaks are detected than requested, the strongest
+  peaks are retained. Reported peaks are ordered from highest to lowest
+  elevation. Changes in the signs of successive grid differences determine
+  peaks, so both edges of a flat maximum can be reported.
 }
 \examples{
-library(lidR)
-library(lidRmetrics)
-LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
-
-m1 <- cloud_metrics(las, ~metrics_kde(z = Z))
-
-m2 <- pixel_metrics(las, ~metrics_kde(z = Z), res = 20)
+metrics_kde(c(1, 1.1, 1.2, 5.2, 5.3, 5.4), bw = 0.5, npeaks = 2)
 }
 \references{
-McGaughey, R.J., 2021. FUSION/LDV: Software for LIDAR Data Analysis and Visualization. http://forsys.cfr.washington.edu/software/fusion/FUSION_manual.pdf
+McGaughey, R. J. (2021). FUSION/LDV: Software for LIDAR Data
+  Analysis and Visualization. \url{http://forsys.cfr.washington.edu/software/fusion/FUSION_manual.pdf}.
+  See also \code{\link[stats]{density}} for the density estimator.
+}
+\seealso{
+Use \code{.metrics_kde} as a lidR formula with default arguments.
 }
 \keyword{datasets}

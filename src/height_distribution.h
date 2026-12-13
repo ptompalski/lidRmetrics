@@ -6,6 +6,7 @@
 
 namespace lidrmetrics {
 
+// Interpolate a nonempty sorted sample at an R stats::quantile type-7 probability.
 double quantile_type7(const std::vector<double>& sorted, double probability);
 
 struct Dispersion {
@@ -15,8 +16,10 @@ struct Dispersion {
     double relief_ratio;
 };
 
+// Median of absolute deviations from median, without stats::mad's scale factor.
 double median_absolute_deviation(const std::vector<double>& sorted, double median);
 
+// Summarize a nonempty height subset. Signal R fallback when arithmetic is unsafe.
 template <typename T>
 std::optional<Dispersion> dispersion(Heights<T>& heights) {
     const double center = heights.mean();
@@ -41,8 +44,10 @@ std::optional<Dispersion> dispersion(Heights<T>& heights) {
                       (center - heights.minimum()) / range};
 }
 
+// Hosking's first four sample L-moments for at least four sorted heights.
 std::optional<std::array<double, 4>> lmoments(const std::vector<double>& sorted);
 
+// Count cumulative percentages for Woods-style bins, excluding minimum heights.
 template <typename T>
 std::vector<double> canopy_density(Heights<T>& heights, std::size_t intervals,
                                    const double* breaks, std::size_t nbreaks, bool shared) {

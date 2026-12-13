@@ -4,7 +4,7 @@
 \name{metrics_basic}
 \alias{metrics_basic}
 \alias{.metrics_basic}
-\title{Basic metrics}
+\title{Basic height statistics}
 \format{
 An object of class \code{formula} of length 2.
 }
@@ -14,43 +14,39 @@ metrics_basic(z, zmin = NA)
 .metrics_basic
 }
 \arguments{
-\item{z}{Z coordinate of the point cloud (point heights)}
+\item{z}{Numeric point heights in metres, typically normalized heights above ground.}
 
-\item{zmin}{numeric. Minimum \code{z} value. If set, \code{z} values (heights) below are ignored in calculations.}
+\item{zmin}{Optional height cutoff in metres. The default, \code{NA}, uses all
+heights. A supplied cutoff retains only heights strictly greater than \code{zmin}.}
 }
 \value{
-A set of descriptive statistics including: total number of points, maximum height, minimum height, mean height, 
-variance of height, standard deviation of height, coefficient of variation of height, skewness and kurtosis of height.
+A named list with the point count (\code{n}), maximum, minimum and mean
+  height in metres (\code{zmax}, \code{zmin}, \code{zmean}), sample variance in
+  squared metres (\code{zvar}), sample standard deviation in metres (\code{zsd}),
+  coefficient of variation in percent (\code{zcv}), and dimensionless skewness
+  and kurtosis (\code{zskew}, \code{zkurt}). Skewness and kurtosis use population
+  central moments. Kurtosis is reported without subtracting three.
+  An empty selection yields missing values. Undefined ratios can be \code{NaN}
+  or infinite.
 }
 \description{
-Most common descriptive statistics used to characterize the vertical distribution of points in a point cloud.
+Summarize the vertical distribution of a point cloud.
 }
 \examples{
-library(lidR)
-library(lidRmetrics)
-LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
+metrics_basic(c(0, 1, 3, 5), zmin = 1)
 
-#================
-# CLOUD METRICS
-#================
-
-m1 <- cloud_metrics(las, ~metrics_basic(z = Z))
-
-#================
-# PIXEL METRICS
-#================
-
-m2 <- pixel_metrics(las, ~metrics_basic(z = Z), res = 20)
-
-
-#================
-# PLOT METRICS
-#================
-
-shpfile <- system.file("extdata", "efi_plot.shp", package="lidR")
-inventory <- sf::st_read(shpfile, quiet = TRUE)
-
-m3 <- plot_metrics(las, ~metrics_basic(z = Z,  zmin = 2), inventory, radius = 11.28)
+las <- lidR::readLAS(system.file("extdata", "Megaplot.laz", package = "lidR"))
+lidR::cloud_metrics(las, .metrics_basic)
+if (requireNamespace("sf", quietly = TRUE)) {
+  plots <- sf::st_read(system.file("extdata", "efi_plot.shp", package = "lidR"),
+                       quiet = TRUE)
+  lidR::plot_metrics(las, ~metrics_basic(Z, zmin = 2), plots, radius = 11.28)
+}
+}
+\references{
+R implementations of \code{\link[stats]{var}} and \code{\link[stats]{sd}}.
+}
+\seealso{
+Use \code{.metrics_basic} as a lidR formula with default arguments.
 }
 \keyword{datasets}

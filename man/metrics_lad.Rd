@@ -4,7 +4,7 @@
 \name{metrics_lad}
 \alias{metrics_lad}
 \alias{.metrics_lad}
-\title{LAD metrics}
+\title{Leaf area density metrics}
 \format{
 An object of class \code{formula} of length 2.
 }
@@ -14,30 +14,37 @@ metrics_lad(z, zmin = NA, dz = 1, k = 0.5, z0 = 2)
 .metrics_lad
 }
 \arguments{
-\item{z}{Z coordinate of the point cloud (point heights)}
+\item{z}{Numeric point heights in metres, typically normalized heights above ground.}
 
-\item{zmin}{numeric. Minimum \code{z} value. If set, \code{z} values (heights) below are ignored in calculations.}
+\item{zmin}{Optional height cutoff in metres. The default, \code{NA}, uses all
+heights. A supplied cutoff retains only heights strictly greater than \code{zmin}.}
 
-\item{dz}{numeric. The thickness of the layers used (height bin)}
+\item{dz}{Layer thickness in metres. The default is 1.}
 
-\item{k}{numeric. is the extinction coefficient}
+\item{k}{Extinction coefficient. The default is 0.5.}
 
-\item{z0}{numeric. The bottom limit of the profile}
+\item{z0}{Lower limit for the profile in metres. The default is 2.}
 }
 \value{
-A list. \code{lad_min}, \code{lad_max}, \code{lad_mean}, \code{lad_cv}, and \code{lad_sum}.
+A named list containing the minimum, maximum, mean and sum of
+  layer LAD values (\code{lad_min}, \code{lad_max}, \code{lad_mean}, \code{lad_sum})
+  and the coefficient of variation (\code{lad_cv}, a fraction). LAD has
+  units of leaf area per unit volume. The sum adds layer densities directly.
+  Selections with at most two points yield missing values. With no usable
+  layers, the result follows the empty or missing profile conventions of
+  the implementation.
 }
 \description{
-Metrics based on leaf area density, using the profile definition of \code{lidR::LAD()}.
+Summarize the leaf area density (LAD) profile estimated from point heights.
 }
 \examples{
-library(lidR)
-library(lidRmetrics)
-LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
-
-m1 <- cloud_metrics(las, ~metrics_lad(z = Z))
-
-m2 <- pixel_metrics(las, ~metrics_lad(z = Z), res = 20)
+metrics_lad(c(0, 1, 2, 3, 4, 5, 6))
+}
+\references{
+\code{\link[lidR]{LAD}} describes the profile, including its
+  extinction coefficient and method references.
+}
+\seealso{
+Use \code{.metrics_lad} as a lidR formula with default arguments.
 }
 \keyword{datasets}

@@ -13,6 +13,8 @@ struct CanopyGrid {
     std::vector<double> heights;
 };
 
+// Return row-major cell maxima for a complete lidR p2r grid after the height cutoff.
+// Defer unsupported layouts and empty cells to lidR rasterization and interpolation.
 std::optional<CanopyGrid> complete_canopy(const double* x, const double* y, const double* z,
                                           std::size_t size, double resolution, double cutoff);
 
@@ -29,6 +31,7 @@ struct Texture {
 
 // Row-major raster of one-based grey levels. The ForestTools default uses
 // 32 levels and symmetric pairs between vertically adjacent cells.
+// See ForestTools glcm() and the GLCMTextures joint distribution formulas.
 std::optional<Texture> default_texture(const int* levels, std::size_t size, std::size_t columns);
 
 } // namespace lidrmetrics

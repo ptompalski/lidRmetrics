@@ -15,19 +15,23 @@ constexpr R_xlen_t lmoments_size = 7;
 constexpr R_xlen_t lad_size = 5;
 constexpr R_xlen_t echo_size = 13;
 
+// Convert R's missing cutoff to the kernel's unbounded lower limit.
 double cutoff(double zmin) {
     return std::isnan(zmin) ? -std::numeric_limits<double>::infinity() : zmin;
 }
 
+// Validate the bin or voxel axis returned by the caller's R sequence.
 bool strictly_increasing(const Rcpp::NumericVector& axis) {
     return std::adjacent_find(axis.begin(), axis.end(), std::greater_equal<double>()) == axis.end();
 }
 
+// Pass a borrowed typed pointer to the kernel. R wrappers validate the storage mode.
 template <typename Function>
 auto with_numeric_data(SEXP x, Function evaluate) {
     return TYPEOF(x) == INTSXP ? evaluate(INTEGER(x)) : evaluate(REAL(x));
 }
 
+// Build an R named list incrementally when the output size is known.
 class MetricList {
 public:
     explicit MetricList(R_xlen_t size) : values_(size), names_(size) {}
@@ -50,6 +54,7 @@ private:
     R_xlen_t next_ = 0;
 };
 
+// Build lidR-compatible positive-height bins, then return entropy or VCI.
 template <typename T>
 std::optional<double> entropy_result(lidrmetrics::Heights<T>& heights, double dz,
                                      double top, bool fixed, const Rcpp::Function& sequence,
@@ -80,6 +85,7 @@ std::optional<double> entropy_result(lidrmetrics::Heights<T>& heights, double dz
     return std::isnan(entropy) ? NA_REAL : entropy;
 }
 
+// Write the basic summary, preserving R's input endpoint types and count promotion.
 template <typename T>
 bool add_basic(MetricList& result, lidrmetrics::Heights<T>& heights) {
     const auto out = lidrmetrics::basic(heights);
@@ -107,6 +113,7 @@ bool add_basic(MetricList& result, lidrmetrics::Heights<T>& heights) {
     return true;
 }
 
+// Append the requested type-7 percentiles in name order, using the cached height sort.
 template <typename T>
 void add_percentiles(MetricList& result, lidrmetrics::Heights<T>& heights,
                      const Rcpp::NumericVector& probabilities) {
@@ -118,6 +125,7 @@ void add_percentiles(MetricList& result, lidrmetrics::Heights<T>& heights,
     }
 }
 
+// Append retained-point percentages in threshold order after counting above the mean.
 template <typename T>
 bool add_percabove(MetricList& result, lidrmetrics::Heights<T>& heights,
                    const Rcpp::NumericVector& threshold) {
@@ -133,6 +141,7 @@ bool add_percabove(MetricList& result, lidrmetrics::Heights<T>& heights,
     return true;
 }
 
+// Report height dispersion and append lidR entropy and optional VCI.
 template <typename T>
 bool add_dispersion(MetricList& result, lidrmetrics::Heights<T>& heights, double dz, double zmax,
                      const Rcpp::Function& sequence, bool shared) {
@@ -162,6 +171,7 @@ bool add_dispersion(MetricList& result, lidrmetrics::Heights<T>& heights, double
     return true;
 }
 
+// Report cumulative height percentages using the same R-generated canopy breaks.
 template <typename T>
 bool add_canopy(MetricList& result, lidrmetrics::Heights<T>& heights, int intervals,
                 const Rcpp::Function& sequence, bool shared) {
@@ -187,6 +197,7 @@ bool add_canopy(MetricList& result, lidrmetrics::Heights<T>& heights, int interv
     return true;
 }
 
+// Report sample L-moments and ratios, with the historical short sample schema.
 template <typename T>
 bool add_lmoments(MetricList& result, lidrmetrics::Heights<T>& heights) {
     const bool short_sample = heights.size() < 4;
@@ -205,6 +216,7 @@ bool add_lmoments(MetricList& result, lidrmetrics::Heights<T>& heights) {
     return true;
 }
 
+// Dispatch one height family after constructing a retained-height context.
 template <typename T>
 Rcpp::RObject height_result(const T* z, std::size_t size, double zmin, const std::string& family,
                             const Rcpp::NumericVector& probabilities, const Rcpp::NumericVector& threshold,
@@ -232,6 +244,7 @@ Rcpp::RObject height_result(const T* z, std::size_t size, double zmin, const std
     return R_NilValue;
 }
 
+// Bin retained heights using the boundary tolerance of R hist().
 template <typename T>
 std::optional<std::vector<std::size_t>> histogram_counts(lidrmetrics::Heights<T>& heights,
     const Rcpp::NumericVector& breaks, bool right, bool include_lowest, bool shared = false) {
@@ -252,6 +265,7 @@ std::optional<std::vector<std::size_t>> histogram_counts(lidrmetrics::Heights<T>
     return bins.counts();
 }
 
+// Append the five LAD summaries in their public order and units.
 void write_lad(MetricList& result, double minimum, double maximum, double mean,
                double cv, double sum) {
     result.add("lad_min", minimum);
@@ -261,6 +275,7 @@ void write_lad(MetricList& result, double minimum, double maximum, double mean,
     result.add("lad_sum", sum);
 }
 
+// Build a profile on the requested R breaks, then summarize retained foliage layers.
 template <typename T, typename GetBreaks>
 bool add_lad(MetricList& result, lidrmetrics::Heights<T>& heights, double extinction,
              GetBreaks profile_breaks, bool shared) {
@@ -285,10 +300,12 @@ bool add_lad(MetricList& result, lidrmetrics::Heights<T>& heights, double extinc
     return true;
 }
 
+// Express the share of retained points in a bin as a percentage.
 double interval_percentage(std::size_t count, std::size_t total) {
     return total ? static_cast<double>(count) / total * 100 : 0;
 }
 
+// Write the echo class counts, valid-record percentages and ratios.
 void add_echo(MetricList& result, const lidrmetrics::EchoCounts& counts, std::size_t n) {
     const auto count = [&](int value) { return n ? value : NA_INTEGER; };
     const auto percent = [&](int value) {
@@ -313,6 +330,7 @@ void add_echo(MetricList& result, const lidrmetrics::EchoCounts& counts, std::si
     result.add("ratio_multiple_single", ratio(counts.multiple, counts.single));
 }
 
+// Assemble a metric set from shared height summaries and optional return counts.
 template <typename T>
 Rcpp::RObject set_result(lidrmetrics::Heights<T>& heights, const Rcpp::NumericVector& probabilities,
     const Rcpp::NumericVector& threshold, int intervals, double dz,
@@ -375,6 +393,7 @@ Rcpp::RObject set_result(lidrmetrics::Heights<T>& heights, const Rcpp::NumericVe
 
 } // namespace
 
+// Run the basic height kernel for an R integer or double vector.
 // [[Rcpp::export(rng = false)]]
 SEXP basic_cpp(SEXP z, double zmin) {
     const auto size = static_cast<std::size_t>(XLENGTH(z));
@@ -388,6 +407,7 @@ SEXP basic_cpp(SEXP z, double zmin) {
     return TYPEOF(z) == INTSXP ? evaluate(INTEGER(z)) : evaluate(REAL(z));
 }
 
+// Run an integrated metric set. When requested, also return set 3's input heights and HOME order.
 // [[Rcpp::export(rng = false)]]
 SEXP metric_set_cpp(SEXP z, double zmin, Rcpp::NumericVector probabilities,
                     Rcpp::NumericVector threshold, int intervals, double dz,
@@ -426,6 +446,7 @@ SEXP metric_set_cpp(SEXP z, double zmin, Rcpp::NumericVector probabilities,
     });
 }
 
+// Run a single distribution or dispersion family for an R height vector.
 // [[Rcpp::export(rng = false)]]
 SEXP height_statistics_cpp(SEXP z, double zmin, const std::string& family,
                            Rcpp::NumericVector probabilities, Rcpp::NumericVector threshold,
@@ -439,6 +460,7 @@ SEXP height_statistics_cpp(SEXP z, double zmin, const std::string& family,
                          intervals, dz, zmax, sequence);
 }
 
+// Count an already-filtered return and pulse-total pair of vectors.
 // [[Rcpp::export(rng = false)]]
 SEXP echo_cpp(SEXP returns, SEXP totals) {
     const auto n = static_cast<std::size_t>(XLENGTH(returns));
@@ -453,6 +475,7 @@ SEXP echo_cpp(SEXP returns, SEXP totals) {
     return result.finish();
 }
 
+// Return the LAS category counts indexed from zero in a native table.
 // [[Rcpp::export(rng = false)]]
 SEXP return_counts_cpp(SEXP returns) {
     const auto counts = with_numeric_data(returns, [&](const auto* values) {
@@ -462,6 +485,7 @@ SEXP return_counts_cpp(SEXP returns) {
     return Rcpp::IntegerVector(counts->begin(), counts->end());
 }
 
+// Report bin percentages on caller-provided explicit height breaks.
 // [[Rcpp::export(rng = false)]]
 SEXP interval_cpp(SEXP z, Rcpp::NumericVector breaks, bool right) {
     return with_numeric_data(z, [&](const auto* values) -> Rcpp::RObject {
@@ -477,6 +501,7 @@ SEXP interval_cpp(SEXP z, Rcpp::NumericVector breaks, bool right) {
     });
 }
 
+// Bind R profile break generation to the standalone LAD kernel.
 // [[Rcpp::export(rng = false)]]
 SEXP lad_cpp(SEXP z, SEXP dz, double extinction, SEXP z0, Rcpp::Function profile_breaks) {
     return with_numeric_data(z, [&](const auto* values) -> Rcpp::RObject {
@@ -491,6 +516,7 @@ SEXP lad_cpp(SEXP z, SEXP dz, double extinction, SEXP z0, Rcpp::Function profile
     });
 }
 
+// Use a supplied height order or build one, then return the selected R height.
 // [[Rcpp::export(rng = false)]]
 SEXP home_cpp(SEXP z, SEXP intensity, double zmin, SEXP order = R_NilValue) {
     const auto size = static_cast<std::size_t>(XLENGTH(z));
@@ -510,6 +536,7 @@ SEXP home_cpp(SEXP z, SEXP intensity, double zmin, SEXP order = R_NilValue) {
     return Rcpp::List::create(Rcpp::_["HOME"] = height);
 }
 
+// Return the one-based highest-point indices for lidR's rumple scorer.
 // [[Rcpp::export(rng = false)]]
 SEXP rumple_indices_cpp(SEXP x, SEXP y, SEXP z, double pixel_size) {
     if (TYPEOF(x) != REALSXP || TYPEOF(y) != REALSXP || TYPEOF(z) != REALSXP ||
@@ -523,6 +550,7 @@ SEXP rumple_indices_cpp(SEXP x, SEXP y, SEXP z, double pixel_size) {
     return selected;
 }
 
+// Convert a complete native canopy to R grid dimensions and row-major heights.
 // [[Rcpp::export(rng = false)]]
 SEXP texture_canopy_cpp(SEXP x, SEXP y, SEXP z, double pixel_size, double zmin) {
     if (TYPEOF(x) != REALSXP || TYPEOF(y) != REALSXP || TYPEOF(z) != REALSXP ||
@@ -534,6 +562,7 @@ SEXP texture_canopy_cpp(SEXP x, SEXP y, SEXP z, double pixel_size, double zmin) 
                               Rcpp::_["heights"] = Rcpp::wrap(grid->heights));
 }
 
+// Summarize symmetric vertical pairs from the R wrapper's quantized canopy.
 // [[Rcpp::export(rng = false)]]
 SEXP texture_glcm_cpp(Rcpp::IntegerVector levels, int columns) {
     if (columns <= 0) return R_NilValue;
@@ -550,6 +579,7 @@ SEXP texture_glcm_cpp(Rcpp::IntegerVector levels, int columns) {
         Rcpp::_["glcm_correlation"] = result->correlation);
 }
 
+// Summarize rounded sparse occupancy using R axis generation and histogram binning.
 // [[Rcpp::export(rng = false)]]
 SEXP voxels_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector z,
                 double vox_size, double zmin, Rcpp::Function axis, Rcpp::Function histogram) {

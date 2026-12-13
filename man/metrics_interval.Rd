@@ -19,10 +19,10 @@ metrics_interval(
 .metrics_interval
 }
 \arguments{
-\item{z}{A numeric vector of heights (e.g., `Z` from a LAS object).}
+\item{z}{Numeric point heights in metres, typically normalized heights above ground.}
 
 \item{zintervals}{Numeric, strictly increasing. Interior breakpoints for
-height intervals (e.g., \code{c(0, 0.15, 2, 5, 10, 20, 30)}).
+height intervals in metres. The default is \code{c(0, 0.15, 2, 5, 10, 20, 30)}.
 The full set of breaks used is \code{c(-Inf, zintervals, Inf)}, producing:
 \itemize{
   \item a "below" bin: \code{(-Inf, zintervals[1])}
@@ -32,14 +32,15 @@ The full set of breaks used is \code{c(-Inf, zintervals, Inf)}, producing:
 With \code{right = FALSE}, bins include their left boundaries and exclude
 their right boundaries, subject to histogram boundary tolerance.}
 
-\item{zmin}{Optional numeric scalar. If provided, values are filtered as
-\code{z > zmin} before binning (strictly greater).}
+\item{zmin}{Optional height cutoff in metres. The default, \code{NA}, uses all
+heights. A supplied cutoff retains only heights strictly greater than \code{zmin}.}
 
 \item{right}{Logical, default \code{FALSE}. Controls whether intervals are
 right-closed (\code{TRUE}) or right-open (\code{FALSE}).}
 }
 \value{
-A named list of percentages (numeric) for each interval.
+A named list of percentages for each interval. If there are no
+  retained points, the percentages are zero.
 }
 \description{
 Compute the percentage of points falling within user-defined height
@@ -65,13 +66,13 @@ Output names follow:
 }
 }
 \examples{
-library(lidR)
-library(lidRmetrics)
-LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
-
-m1 <- cloud_metrics(las, ~metrics_interval(z = Z))
-
-m2 <- pixel_metrics(las, ~metrics_interval(z = Z, zintervals = c(0, 5, 10)), res = 20)
+metrics_interval(c(-1, 0, 1, 2, 3), zintervals = c(0, 2))
+metrics_interval(c(-1, 0, 1, 2, 3), zintervals = c(0, 2), right = TRUE)
+}
+\references{
+\code{\link[graphics]{hist}} for bin closure and boundary tolerance.
+}
+\seealso{
+Use \code{.metrics_interval} as a lidR formula with default arguments.
 }
 \keyword{datasets}

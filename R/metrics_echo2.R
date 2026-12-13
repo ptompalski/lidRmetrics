@@ -1,39 +1,27 @@
-
-
-#' Number of points by return number
-#' 
-#' Calculates the number of points by each return number.
-#' 
-#' 
-#' @param ReturnNumber return number
-#' @param KeepReturns Numeric return numbers to include, default \code{1:4}.
-#'   Use \code{NULL} to report the categories in the input.
-#' @inheritParams metrics_basic
+#' Counts by return number
 #'
-#' @details Output names use the actual return number. For example, when
-#' only returns 1 and 3 occur, \code{n_return_3} contains the third-return
-#' count and the default \code{n_return_2} is \code{NA}. Requested return
-#' numbers absent from the input are reported as \code{NA}.
-#' 
-#' @return A list. Number of points by each return number.
-#' 
+#' Tabulate points by their actual return position within the pulse.
+#'
+#' @param ReturnNumber Numeric vector of return positions, starting at 1.
+#' @param KeepReturns Numeric return numbers to report, sorted in increasing
+#'   order. The default is \code{c(1, 2, 3, 4)}. Use \code{NULL} for observed
+#'   categories. Requested labels must be in the range 1 to 10.
+#' @param z Optional point heights in metres. The default, \code{NULL}, supplies no heights.
+#' @inheritParams metrics_basic
+#' @seealso Use \code{.metrics_echo2} as a lidR formula with default arguments.
+#' @return A named list of counts, \code{n_return_<number>}. Requested
+#'   categories that are absent have \code{NA} counts.
+#' @details If only returns 1 and 3 occur, \code{n_return_3} gives the
+#'   third-return count and \code{n_return_2} is \code{NA}. Missing return numbers
+#'   are omitted. If no return numbers can be reported, the function errors.
+#'   Supplying a cutoff without heights produces a warning and leaves counts
+#'   unfiltered.
+#' @references ASPRS, LAS specification, point data record field
+#'   \emph{Return Number}. \url{https://github.com/ASPRSorg/LAS}.
 #' @export
-#' 
 #' @examples
-#' library(lidR)
-#' library(lidRmetrics)
-#' LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-#' las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
-#' 
-#' m1 <- cloud_metrics(las, ~metrics_echo2(ReturnNumber=ReturnNumber))
-#' 
-#' #include only returns 1 and 3
-#' m2 <- pixel_metrics(las, ~metrics_echo2(ReturnNumber=ReturnNumber, KeepReturns=c(1,3)), res = 20)
-#' 
-#' #request returns 1 through 5, including NA for absent returns
-#' m3 <- pixel_metrics(las, ~metrics_echo2(ReturnNumber=ReturnNumber, KeepReturns=1:5, z=Z, zmin=2), res = 20)
-
-
+#' metrics_echo2(c(1L, 3L, 3L))
+#' metrics_echo2(c(1L, 3L, 3L), KeepReturns = NULL)
 
 metrics_echo2 <- function(ReturnNumber, KeepReturns=c(1,2,3,4), z=NULL, zmin=NA) {
   

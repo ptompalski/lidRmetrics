@@ -1,26 +1,17 @@
-#' Percentiles
-#' 
-#' Percentiles of point heights
-#' 
-#' 
+#' Height percentiles
+#'
+#' Calculate the 1st, every fifth from the 5th to the 95th, and the 99th
+#' percentiles of the retained heights.
+#'
 #' @inheritParams metrics_basic
-#' @return A list. Set of height percentiles including: \code{zq1}, \code{zq5}, \code{zq10}, \code{zq15},
-#' \code{zq20}, \code{zq25}, \code{zq30}, \code{zq35}, \code{zq40}, \code{zq45}, \code{zq50},
-#' \code{zq55}, \code{zq60}, \code{zq65}, \code{zq70}, \code{zq75}, \code{zq80}, \code{zq85},
-#' \code{zq90}, \code{zq95}, and \code{zq99}.
-#' 
-#' @examples
-#' library(lidR)
-#' library(lidRmetrics)
-#' LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-#' las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
-#' 
-#' m1 <- cloud_metrics(las, ~metrics_percentiles(z = Z))
-#' 
-#' m2 <- pixel_metrics(las, ~metrics_percentiles(z = Z, zmin = 2), res = 20)
-#' 
+#' @seealso Use \code{.metrics_percentiles} as a lidR formula with default arguments.
+#' @return A named list of heights in metres, in percentile order from
+#'   \code{zq1} to \code{zq99}. An empty selection yields missing values.
+#'   Missing heights can cause the quantile calculation to fail.
+#' @references R's \code{\link[stats]{quantile}}, using its type 7 interpolation.
 #' @export
-
+#' @examples
+#' metrics_percentiles(c(0, 1, 2, 3, 4), zmin = 0)
 
 metrics_percentiles <- function(z, zmin=NA) {
   

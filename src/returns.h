@@ -14,6 +14,7 @@ struct EchoCounts {
     int multiple = 0;
     int valid = 0;
 
+    // Apply the LAS echo classes. Invalid records do not enter the denominator.
     template <typename Return, typename Total>
     bool add(Return rn, Total nr) {
         if (!finite_input(rn) || !finite_input(nr)) return false;
@@ -30,6 +31,7 @@ struct EchoCounts {
     }
 };
 
+// Count all supplied pairs, signalling fallback if a pair is non-finite.
 template <typename Return, typename Total>
 std::optional<EchoCounts> count_echoes(const Return* returns, const Total* totals, std::size_t n) {
     EchoCounts counts;
@@ -43,6 +45,7 @@ std::optional<EchoCounts> count_echoes(const Return* returns, const Total* total
 // including zero so that invalid returns cannot shift other categories.
 using ReturnCounts = std::array<int, 16>;
 
+// Add a number to its LAS category, omitting missing values as R table() does.
 template <typename T>
 bool add_return_number(ReturnCounts& counts, T value) {
     if constexpr (std::is_integral_v<T>) {
@@ -57,6 +60,7 @@ bool add_return_number(ReturnCounts& counts, T value) {
     return true;
 }
 
+// Return an indexed count table, or no result for categories outside the native range.
 template <typename T>
 std::optional<ReturnCounts> count_return_numbers(const T* returns, std::size_t n) {
     ReturnCounts counts{};
@@ -71,6 +75,7 @@ struct SetReturnCounts {
     ReturnCounts numbers{};
 };
 
+// Compute both return summaries on the same retained indices for sets 2 and 3.
 template <typename Height, typename Return, typename Total>
 std::optional<SetReturnCounts> count_set_returns(const Heights<Height>& heights,
                                                 const Return* returns, const Total* totals) {

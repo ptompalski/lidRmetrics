@@ -14,6 +14,7 @@ struct RasterAxis {
     double step;
 };
 
+// Build lidR's aligned axis, deferring to the R path if its span is unusable.
 inline std::optional<RasterAxis> aligned_raster_axis(double min, double max, double resolution) {
     // Follow lidR's layout (Jean-Romain Roussel, GPL-3). Keep the upper
     // bound multiplication rounded before adding the last cell width.
@@ -28,10 +29,12 @@ inline std::optional<RasterAxis> aligned_raster_axis(double min, double max, dou
     return RasterAxis{lower, upper, static_cast<int>(cells), span / cells};
 }
 
+// Index east from the lower edge, including the far endpoint in the last cell.
 inline double raster_column(double x, const RasterAxis& axis) {
     return x == axis.upper ? axis.cells - 1 : std::floor((x - axis.lower) / axis.step);
 }
 
+// Index south from the upper edge, including the far endpoint in the last cell.
 inline double raster_row(double y, const RasterAxis& axis) {
     return y == axis.lower ? axis.cells - 1 : std::floor((axis.upper - y) / axis.step);
 }

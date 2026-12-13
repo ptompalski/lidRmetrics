@@ -8,7 +8,7 @@
 \alias{.metrics_set2}
 \alias{metrics_set3}
 \alias{.metrics_set3}
-\title{Pre-defined sets of metrics}
+\title{Predefined point cloud metric sets}
 \format{
 An object of class \code{formula} of length 2.
 
@@ -62,37 +62,56 @@ metrics_set3(
 .metrics_set3
 }
 \arguments{
-\item{zmin}{Minimum height. If set, heights below are ignored in calculations.}
+\item{z}{Numeric point heights in metres, typically normalized heights above ground.}
 
-\item{threshold}{Threshold height(s). See \link[=metrics_percabove]{metrics_percabove}.}
+\item{zmin}{Optional height cutoff in metres. The default, \code{NA}, uses
+all heights. Components that use the cutoff keep heights strictly above it.}
 
-\item{dz}{layer thickness to use when calculating entropy and VCI.}
+\item{threshold}{Numeric vector of positive thresholds in metres.
+The default thresholds are 2 and 5 metres.}
 
-\item{interval_count}{Number of intervals used to divide the point height distribution. See \link[=metrics_canopydensity]{metrics_canopydensity}.}
+\item{dz}{Layer thickness in metres used for entropy. The default is 1.}
 
-\item{zintervals}{Height intervals. See \link[=metrics_interval]{metrics_interval}.}
+\item{interval_count}{Number of intervals. The default is 10.}
 
-\item{ReturnNumber}{return number}
+\item{zintervals}{Numeric, strictly increasing. Interior breakpoints for
+height intervals in metres. The default is \code{c(0, 0.15, 2, 5, 10, 20, 30)}.
+The full set of breaks used is \code{c(-Inf, zintervals, Inf)}, producing:
+\itemize{
+  \item a "below" bin: \code{(-Inf, zintervals[1])}
+  \item interior bins: \code{[zintervals[i], zintervals[i+1])}
+  \item an "above" bin: \code{[zintervals[length(zintervals)], Inf)}
+}
+With \code{right = FALSE}, bins include their left boundaries and exclude
+their right boundaries, subject to histogram boundary tolerance.}
 
-\item{NumberOfReturns}{number of returns}
+\item{ReturnNumber}{Numeric vector of return positions, starting at 1.}
 
-\item{KeepReturns}{Numeric return numbers to include, default \code{1:4}.
-Use \code{NULL} to report the categories in the input.}
+\item{NumberOfReturns}{Numeric vector giving the total returns for each point's pulse.}
 
-\item{x, y, z}{X, Y, Z coordinates of the point cloud}
+\item{KeepReturns}{Numeric return numbers to report, sorted in increasing
+order. The default is \code{c(1, 2, 3, 4)}. Use \code{NULL} for observed
+categories. Requested labels must be in the range 1 to 10.}
 
-\item{i}{Intensity}
+\item{x, y}{Numeric horizontal coordinates in the input units, normally metres.}
 
-\item{pixel_size}{pixel size for calculating rumple index}
+\item{i}{Numeric intensity for each height, in the input sensor's intensity units.}
 
-\item{vox_size}{voxel size for calculating voxel metrics}
+\item{pixel_size}{Horizontal cell width for rumple. The default is 1
+in the input coordinate units.}
+
+\item{vox_size}{Voxel side length in the coordinate units. The default is 1.}
+}
+\value{
+A named list that combines the individual metric results with
+  their original units, order and edge-case values. When there are no
+  occupied voxels, set 3 omits the voxel components.
 }
 \description{
-Pre-defined sets of point cloud metrics composed of different metrics_* functions available in the package.
+Compute commonly used combinations of point cloud metrics.
 }
 \details{
-The three pre-defined sets of metrics include different number of the metrics_* functions and are provided 
-to conventiently compute most of the metrics commonly used at the same time.
+The sets concatenate component outputs in the following order.
 \describe{
   \item{\code{metrics_set1()}}{Included metrics: \code{metrics_basic()}, \code{metrics_percentiles()},  
   \code{metrics_percabove()}, \code{metrics_dispersion()},  \code{metrics_canopydensity()}, 
@@ -101,8 +120,30 @@ to conventiently compute most of the metrics commonly used at the same time.
   \item{\code{metrics_set3()}}{Included metrics: All metrics in \code{metrics_set2()}, \code{metrics_kde()}, 
    \code{metrics_HOME()}, \code{metrics_rumple()},  \code{metrics_voxels()}}
 }
-Currently no set includes \code{metrics_texture()}.
+Texture metrics are available separately through \code{metrics_texture()}.
 In set 3, rumple uses all input points. Voxels apply \code{zmin} after
-rounding heights, and the remaining components apply it to original heights.
+rounding heights, and the other components apply it to original heights.
+The LAD component uses its own default layer thickness in every set.
+}
+\examples{
+if (requireNamespace("Lmoments", quietly = TRUE)) {
+  z <- c(0, 1, 3, 4, 5, 8)
+  rn <- c(1L, 1L, 2L, 1L, 2L, 1L)
+  nr <- c(1L, 2L, 2L, 2L, 2L, 1L)
+  metrics_set1(z, zmin = 0)
+  metrics_set2(z, rn, nr, KeepReturns = c(1, 2))
+  if (requireNamespace("geometry", quietly = TRUE)) {
+    metrics_set3(c(0, 0, 2, 2, 0, 2), c(0, 0, 0, 0, 2, 2), z,
+                 c(1, 4, 2, 8, 2, 1), rn, nr)
+  }
+}
+}
+\references{
+See the references and details in \code{\link{metrics_basic}},
+  \code{\link{metrics_echo}} and the help pages for the other components.
+}
+\seealso{
+The formulas \code{.metrics_set1}, \code{.metrics_set2} and
+  \code{.metrics_set3} call their respective sets with default arguments.
 }
 \keyword{datasets}

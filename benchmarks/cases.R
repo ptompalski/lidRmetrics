@@ -58,8 +58,8 @@ pixel_case <- function(metric, las, res, dataset, density = NA_real_, suffix = "
                  function(implementation, is_reference) {
                    formula <- implementation[[shortcut]]
                    if (!is.null(pixel_size)) {
-                     if (metric == "rumple") {
-                       # The rumple shortcut already supplies its fourth argument.
+                     if (metric %in% c("rumple", "texture")) {
+                       # These shortcuts already supply their fourth argument.
                        formula[[2L]][[5L]] <- pixel_size
                      } else {
                        formula[[2L]] <- as.call(c(as.list(formula[[2L]]), list(pixel_size = pixel_size)))
@@ -128,7 +128,7 @@ make_cases <- function(mode, directory, reference, selected) {
 
   if (mode == "full") {
     large_metrics <- c("set1", "set2", "percentiles", "dispersion", "Lmoments",
-                       "echo", "echo2", "interval", "lad", "kde")
+                       "echo", "echo2", "interval", "lad", "kde", "texture")
     if (!is.null(selected)) {
       large_metrics <- large_metrics[paste0("vector-", large_metrics, "-density-100") == selected]
     }
@@ -207,6 +207,8 @@ make_cases <- function(mode, directory, reference, selected) {
         pixel_case("set3", megaplot, 20, "lidR-Megaplot.laz", suffix = "-megaplot"),
         pixel_case("rumple", megaplot, 20, "lidR-Megaplot.laz", suffix = "-megaplot", pixel_size = 1),
         pixel_case("rumple", megaplot, 20, "lidR-Megaplot.laz", suffix = "-megaplot-subcell-0.25", pixel_size = 0.25),
+        pixel_case("texture", megaplot, 20, "lidR-Megaplot.laz", suffix = "-megaplot", pixel_size = 1),
+        pixel_case("texture", megaplot, 20, "lidR-Megaplot.laz", suffix = "-megaplot-subcell-0.25", pixel_size = 0.25),
         pixel_case("set3", megaplot, 20, "lidR-Megaplot.laz", suffix = "-megaplot-subcell-0.25", pixel_size = 0.25)
       ))
     }

@@ -32,9 +32,14 @@ Generates a suite of GLCM (Grey-Level Co-Occurence Matrix) metrics of a canopy h
 to allow easy integration with e.g. \code{lidR::pixel_metrics} function.
 }
 \details{
-Function first uses the \code{lidR::rasterize_canopy()} algorithm to create a CHM. 
- \code{ForestTools::glcm()} function is then used to calculate GLCM statistics (see package manual for details). 
-This implementation of GLCM does not allow for missing values - after CHM is created, any missing values are converted to 0.
+The canopy heights are rounded to three decimal places and
+remaining missing cells are set to zero before calculating GLCM metrics.
+With terra output and default GLCM settings, the native path supports
+ForestTools 1.0.3 with GLCMTextures 0.6.3. With lidR 4.3.3,
+fully occupied grids at supported power-of-two resolutions can also use
+native canopy maxima. Grids with gaps use lidR's default interpolation.
+Custom canopy algorithms, GLCM arguments and unsupported configurations
+use \code{lidR::rasterize_canopy()} and \code{ForestTools::glcm()}.
 }
 \examples{
 library(lidR)

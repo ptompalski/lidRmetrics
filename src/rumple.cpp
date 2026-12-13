@@ -1,4 +1,5 @@
 #include "rumple.h"
+#include "raster_grid.h"
 
 #include <algorithm>
 #include <cmath>
@@ -6,31 +7,6 @@
 #include <unordered_map>
 
 namespace lidrmetrics {
-namespace {
-
-struct Axis {
-    double lower;
-    double upper;
-    int cells;
-    double step;
-};
-
-std::optional<Axis> rumple_axis(double min, double max, double pixel_size) {
-    // Follow lidR's grid layout (Jean-Romain Roussel, GPL-3). Keep the upper
-    // bound multiplication rounded before adding the last cell width.
-    const double half = 0.5 * pixel_size;
-    const double lower = std::round((min - half) / pixel_size) * pixel_size;
-    const volatile double last = std::round((max - half) / pixel_size) * pixel_size;
-    const double upper = last + pixel_size;
-    const double span = upper - lower;
-    const double cells = std::nearbyint(span / pixel_size);
-    if (!(cells >= 1 && cells <= std::numeric_limits<int>::max())) return std::nullopt;
-
-    // lidR computes the effective resolution from the span and cell count.
-    return Axis{lower, upper, static_cast<int>(cells), span / cells};
-}
-
-} // namespace
 
 std::optional<std::vector<int>> rumple_indices(const double* x, const double* y,
                                                const double* z, std::size_t size,
@@ -50,8 +26,8 @@ std::optional<std::vector<int>> rumple_indices(const double* x, const double* y,
         ymax = std::max(ymax, y[i]);
     }
 
-    const auto horizontal = rumple_axis(xmin, xmax, pixel_size);
-    const auto vertical = rumple_axis(ymin, ymax, pixel_size);
+    const auto horizontal = aligned_raster_axis(xmin, xmax, pixel_size);
+    const auto vertical = aligned_raster_axis(ymin, ymax, pixel_size);
     if (!horizontal || !vertical ||
         horizontal->cells > std::numeric_limits<int>::max() / vertical->cells) {
         return std::nullopt;
@@ -66,10 +42,8 @@ std::optional<std::vector<int>> rumple_indices(const double* x, const double* y,
     for (std::size_t i = 0; i < size; ++i) {
         // Cells are indexed east from the left edge and south from the top.
         // The right and bottom outer edges are included in the end cells.
-        const double col = x[i] == horizontal->upper ? horizontal->cells - 1 :
-            std::floor((x[i] - horizontal->lower) / horizontal->step);
-        const double row = y[i] == vertical->lower ? vertical->cells - 1 :
-            std::floor((vertical->upper - y[i]) / vertical->step);
+        const double col = raster_column(x[i], *horizontal);
+        const double row = raster_row(y[i], *vertical);
         if (!(col >= 0 && col < horizontal->cells && row >= 0 && row < vertical->cells)) {
             return std::nullopt;
         }

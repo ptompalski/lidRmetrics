@@ -18,8 +18,11 @@ Rscript --vanilla benchmarks/benchmark.R full vector-rumple-density-100 --peak-o
 Rscript --vanilla benchmarks/benchmark.R full pixel-rumple-megaplot-subcell-0.25 --peak-only
 Rscript --vanilla benchmarks/benchmark.R full vector-set3-density-100 --peak-only
 Rscript --vanilla benchmarks/benchmark.R full catalog-set3-voxel-0.5 --peak-only
+Rscript --vanilla benchmarks/benchmark.R full vector-texture-density-100 --peak-only
+Rscript --vanilla benchmarks/benchmark.R full pixel-texture-megaplot --peak-only
 Rscript --vanilla benchmarks/rumple-profile.R
 Rscript --vanilla benchmarks/kde-profile.R
+Rscript --vanilla benchmarks/texture-profile.R
 ```
 
 Set `LIDRMETRICS_BENCH_REVISION` to the installed source commit and
@@ -55,6 +58,12 @@ and score and writes 15-trial summaries beneath `benchmarks/results/`.
 The KDE profile times the installed wrapper, `stats::density()` on the
 same retained heights, and the peak scan on the estimated curve. It uses
 50 repetitions per stage and writes its own summary under `benchmarks/results/`.
+
+The texture profile separates LAS construction, canopy maxima, canopy
+interpolation, missing-cell replacement and ForestTools GLCM on 20 m
+synthetic plots. It also compares the installed texture wrapper with the
+pinned reference on Megaplot at two CHM resolutions. See the
+[Phase 6 results](PHASE6.md) for the paired Windows measurements.
 
 Run `Rscript --vanilla benchmarks/rumple-area.R` with Phase 5A installed
 and a C++17 toolchain to reproduce the benchmark-only area accumulator.

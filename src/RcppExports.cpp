@@ -135,6 +135,31 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// texture_canopy_cpp
+SEXP texture_canopy_cpp(SEXP x, SEXP y, SEXP z, double pixel_size, double zmin);
+RcppExport SEXP _lidRmetrics_texture_canopy_cpp(SEXP xSEXP, SEXP ySEXP, SEXP zSEXP, SEXP pixel_sizeSEXP, SEXP zminSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type y(ySEXP);
+    Rcpp::traits::input_parameter< SEXP >::type z(zSEXP);
+    Rcpp::traits::input_parameter< double >::type pixel_size(pixel_sizeSEXP);
+    Rcpp::traits::input_parameter< double >::type zmin(zminSEXP);
+    rcpp_result_gen = Rcpp::wrap(texture_canopy_cpp(x, y, z, pixel_size, zmin));
+    return rcpp_result_gen;
+END_RCPP
+}
+// texture_glcm_cpp
+SEXP texture_glcm_cpp(Rcpp::IntegerVector levels, int columns);
+RcppExport SEXP _lidRmetrics_texture_glcm_cpp(SEXP levelsSEXP, SEXP columnsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type levels(levelsSEXP);
+    Rcpp::traits::input_parameter< int >::type columns(columnsSEXP);
+    rcpp_result_gen = Rcpp::wrap(texture_glcm_cpp(levels, columns));
+    return rcpp_result_gen;
+END_RCPP
+}
 // voxels_cpp
 SEXP voxels_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector z, double vox_size, double zmin, Rcpp::Function axis, Rcpp::Function histogram);
 RcppExport SEXP _lidRmetrics_voxels_cpp(SEXP xSEXP, SEXP ySEXP, SEXP zSEXP, SEXP vox_sizeSEXP, SEXP zminSEXP, SEXP axisSEXP, SEXP histogramSEXP) {
@@ -162,6 +187,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_lidRmetrics_lad_cpp", (DL_FUNC) &_lidRmetrics_lad_cpp, 5},
     {"_lidRmetrics_home_cpp", (DL_FUNC) &_lidRmetrics_home_cpp, 4},
     {"_lidRmetrics_rumple_indices_cpp", (DL_FUNC) &_lidRmetrics_rumple_indices_cpp, 4},
+    {"_lidRmetrics_texture_canopy_cpp", (DL_FUNC) &_lidRmetrics_texture_canopy_cpp, 5},
+    {"_lidRmetrics_texture_glcm_cpp", (DL_FUNC) &_lidRmetrics_texture_glcm_cpp, 2},
     {"_lidRmetrics_voxels_cpp", (DL_FUNC) &_lidRmetrics_voxels_cpp, 7},
     {NULL, NULL, 0}
 };

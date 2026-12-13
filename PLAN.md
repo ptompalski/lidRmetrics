@@ -1,6 +1,6 @@
 # lidRmetrics — native C++ / Rcpp refactoring plan
 
-Phase 5B is complete on `dev` with local Windows verification. See the [Phase 5B benchmarks](benchmarks/PHASE5B.md), [Phase 5A benchmarks](benchmarks/PHASE5A.md), [Phase 4 benchmarks](benchmarks/PHASE4.md), [Phase 3 benchmarks](benchmarks/PHASE3.md), [Phase 2 benchmarks](benchmarks/PHASE2.md), [Phase 1 benchmarks](benchmarks/PHASE1.md) and [Phase 0 baseline](benchmarks/BASELINE.md).
+Phase 6 is complete on `dev` with local Windows verification. See the [Phase 6 benchmarks](benchmarks/PHASE6.md), [Phase 5B benchmarks](benchmarks/PHASE5B.md), [Phase 5A benchmarks](benchmarks/PHASE5A.md), [Phase 4 benchmarks](benchmarks/PHASE4.md), [Phase 3 benchmarks](benchmarks/PHASE3.md), [Phase 2 benchmarks](benchmarks/PHASE2.md), [Phase 1 benchmarks](benchmarks/PHASE1.md) and [Phase 0 baseline](benchmarks/BASELINE.md).
 Baseline: main at aa9f66f957f99b4e938ff874e52936d79e6f3452 (lidRmetrics 0.1.5).
 Development branch: dev. Candidate release: 0.2.0 (subject to compatibility decisions).
 Read AGENTS.md and WORK_JOURNAL.md before starting. Work phase by phase; keep main stable.
@@ -288,10 +288,34 @@ and isolated process peaks differed by at most about 1.2 MiB. Windows
 `R CMD check --no-manual` passed 2,144 expectations and reported zero
 errors and warnings and four existing notes. [Phase 5B results](benchmarks/PHASE5B.md)
 
+A fresh build of `6635fa6` reproduced the Windows check result. All three
+set 3 reruns passed comparison with the pinned R reference on a 40,000-point
+vector, the 20 m Megaplot raster and a catalog with 0.5 m voxels. The largest
+absolute difference was `1.81e-13`.
+
 ### Phase 6 — Texture
-- [ ] Profile canopy generation vs GLCM; implement native CHM and texture for supported algorithms/options only if equivalence demonstrated.
-- [ ] Preserve arbitrary user-supplied R canopy algorithms and ForestTools options through documented fallback.
+- [x] Profile LAS construction, canopy generation, missing-cell replacement and GLCM separately before selecting native candidates.
+- [x] Verify a fully occupied default CHM path and a default GLCM path against the pinned R reference, then measure vector and raster performance.
+- [x] Preserve arbitrary user-supplied R canopy algorithms and ForestTools options through documented fallback.
 Acceptance: native supported cases verified, fallback tested, limitations documented; not required for set3 completion.
+
+On `6635fa6`, default canopy generation took 12.64–26.72 ms across
+four synthetic workloads. The 40,000-point, 1 m case had no empty CHM cells,
+but still spent 17.54 ms in canopy generation. GLCM alone took 2.35–4.04 ms.
+
+The native canopy path uses lidR 4.3.3 grid alignment for fully occupied
+grids at supported power-of-two resolutions. Grids with gaps use lidR's
+default interpolation. With terra output, ForestTools 1.0.3 and GLCMTextures
+0.6.3, the native GLCM uses the same grey levels and symmetric vertical
+pairs on rounded heights. Custom algorithms, options and unsupported
+configurations keep the original workflow.
+
+The paired Megaplot median with 1 m CHM cells fell from 3.72 to 2.55 s.
+Median peak working set fell from 818.57 to 715.86 MiB. All six profile
+workloads and 72 full benchmark workloads passed reference parity.
+Windows `R CMD check --no-manual`
+passed 2,219 expectations with zero errors and warnings and four existing
+notes. [Phase 6 results](benchmarks/PHASE6.md)
 
 ### Phase 7 — Release readiness
 - [ ] Full test suite, R CMD check, CI across platforms, package documentation, NEWS.md, dependency cleanup, reproducible performance report.
@@ -333,6 +357,7 @@ Acceptance: separate agreed scope, integration design and measured tests. At aud
   records the comparison with both timing baselines and the focused catalog runs.
 - Phase 5A completed the rumple selector and retained lidR's numeric scorer.
   Phase 5B completed the KDE reporting and set 3 integration. Review rumple
-  threshold propagation separately before changing its outputs. Hosted
-  cross-platform CI and minimum-R verification remain pending. The next
-  planned phase is the texture profile in Phase 6.
+  threshold propagation separately before changing its outputs.
+- Phase 6 accelerated default texture calls and kept lidR canopy interpolation
+  and the ForestTools fallback. Phase 7 covers release documentation and
+  verification, including hosted cross-platform CI and minimum-R testing.

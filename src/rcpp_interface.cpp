@@ -3,6 +3,7 @@
 #include "height_distribution.h"
 #include "returns.h"
 #include "rumple.h"
+#include "texture.h"
 #include "vertical_profile.h"
 #include "voxels.h"
 
@@ -520,6 +521,33 @@ SEXP rumple_indices_cpp(SEXP x, SEXP y, SEXP z, double pixel_size) {
     Rcpp::IntegerVector selected(Rcpp::no_init(indices->size()));
     std::transform(indices->begin(), indices->end(), selected.begin(), [](int i) { return i + 1; });
     return selected;
+}
+
+// [[Rcpp::export(rng = false)]]
+SEXP texture_canopy_cpp(SEXP x, SEXP y, SEXP z, double pixel_size, double zmin) {
+    if (TYPEOF(x) != REALSXP || TYPEOF(y) != REALSXP || TYPEOF(z) != REALSXP ||
+        XLENGTH(x) != XLENGTH(z) || XLENGTH(y) != XLENGTH(z)) return R_NilValue;
+    const auto grid = lidrmetrics::complete_canopy(REAL(x), REAL(y), REAL(z), XLENGTH(z),
+                                                    pixel_size, cutoff(zmin));
+    if (!grid) return R_NilValue;
+    return Rcpp::List::create(Rcpp::_["rows"] = grid->rows, Rcpp::_["columns"] = grid->columns,
+                              Rcpp::_["heights"] = Rcpp::wrap(grid->heights));
+}
+
+// [[Rcpp::export(rng = false)]]
+SEXP texture_glcm_cpp(Rcpp::IntegerVector levels, int columns) {
+    if (columns <= 0) return R_NilValue;
+    const auto result = lidrmetrics::default_texture(levels.begin(), levels.size(), columns);
+    if (!result) return R_NilValue;
+    return Rcpp::List::create(
+        Rcpp::_["glcm_contrast"] = result->contrast,
+        Rcpp::_["glcm_dissimilarity"] = result->dissimilarity,
+        Rcpp::_["glcm_homogeneity"] = result->homogeneity,
+        Rcpp::_["glcm_ASM"] = result->asm_value,
+        Rcpp::_["glcm_entropy"] = result->entropy,
+        Rcpp::_["glcm_mean"] = result->mean,
+        Rcpp::_["glcm_variance"] = result->variance,
+        Rcpp::_["glcm_correlation"] = result->correlation);
 }
 
 // [[Rcpp::export(rng = false)]]

@@ -4,7 +4,7 @@
 \name{metrics_canopydensity}
 \alias{metrics_canopydensity}
 \alias{.metrics_canopydensity}
-\title{Canopy density metrics}
+\title{Cumulative canopy density}
 \format{
 An object of class \code{formula} of length 2.
 }
@@ -14,16 +14,36 @@ metrics_canopydensity(z, interval_count = 10, zmin = NA)
 .metrics_canopydensity
 }
 \arguments{
-\item{z}{Z coordinate of the point cloud}
+\item{z}{Numeric point heights in metres, typically normalized heights above ground.}
 
-\item{interval_count}{Number of intervals used to divide the point height distribution.}
+\item{interval_count}{Number of intervals. The default is 10.}
 
-\item{zmin}{Minimum height. If set, heights below are ignored in calculations.}
+\item{zmin}{Optional height cutoff in metres. The default, \code{NA}, uses all
+heights. A supplied cutoff retains only heights strictly greater than \code{zmin}.}
 }
 \value{
-Cumulative percentage of points in each interval
+A named list of cumulative percentages, \code{zpcum1} through
+  \code{zpcum<interval_count - 1>}. An empty selection yields \code{NA} values.
+  A constant-height selection yields zeros.
 }
 \description{
-Cumulative distribution of point heights in interval count.
+Divide the retained height range into equal-width intervals.
+}
+\details{
+For non-constant heights, points at the minimum are excluded from
+  both the counts and denominator. Bins are left-closed. Heights at the maximum
+  contribute to the denominator.
+}
+\examples{
+metrics_canopydensity(c(0, 1, 2, 3, 4), interval_count = 2)
+}
+\references{
+Woods, M., Lim, K. and Treitz, P. (2008).
+  Predicting forest stand variables from LiDAR data in the Great Lakes -
+  St. Lawrence forest of Ontario. The Forestry Chronicle, 84, 827–839.
+  \doi{10.5558/tfc84827-6}.
+}
+\seealso{
+Use \code{.metrics_canopydensity} as a lidR formula with default arguments.
 }
 \keyword{datasets}

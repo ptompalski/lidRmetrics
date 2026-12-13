@@ -1,29 +1,40 @@
 Package: lidRmetrics
-Title: Additional metric functions for the lidR package.
-Version: 0.1.5
+Title: Additional Metric Functions for the lidR Package
+Version: 0.2.0
 Authors@R: c(
     person("Piotr", "Tompalski", email = "piotr.tompalski@gmail.com", role = c("aut", "cre")),
     person("Jean-Romain", "Roussel", email = "", role = c("ctb")),
     person("Murray", "Woods", email = "", role = c("ctb")),
     person("Leonard", "Hambrecht", email = "", role = c("ctb"))
     )
-Description: Several pre-defined sets of point cloud metrics to use with the lidR package *_metric functions.
-Depends: R (>= 3.5.1)
+Description: Computes forestry metrics from airborne laser scanning point
+    clouds for use with the 'lidR' package. Individual metrics and predefined
+    sets summarize point heights, returns, canopy structure, and texture.
+Depends: R (>= 4.2.0)
 License: GPL-3
 Encoding: UTF-8
-LazyData: true
 Imports:
     lidR,
+    data.table,
     dplyr,
     tidyr,
-    magrittr,
+    rlas,
     lazyeval,
-    glue
+    glue,
+    Rcpp
+LinkingTo: Rcpp
+SystemRequirements: C++17
 Suggests:
     Lmoments,
     ForestTools (>= 0.2.5),
+    GLCMTextures,
+    geometry,
     knitr,
-    rmarkdown
+    rmarkdown,
+    sf,
+    terra,
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
 RoxygenNote: 7.3.2
 VignetteBuilder: knitr
 URL: https://ptompalski.github.io/lidRmetrics/

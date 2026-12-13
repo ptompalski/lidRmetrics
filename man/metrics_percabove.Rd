@@ -4,7 +4,7 @@
 \name{metrics_percabove}
 \alias{metrics_percabove}
 \alias{.metrics_percabove}
-\title{Percent of points above threshold}
+\title{Percent of points above height thresholds}
 \format{
 An object of class \code{formula} of length 2.
 }
@@ -14,27 +14,33 @@ metrics_percabove(z, threshold = c(2, 5), zmin = NA)
 .metrics_percabove
 }
 \arguments{
-\item{z}{Z coordinate of the point cloud (point heights)}
+\item{z}{Numeric point heights in metres, typically normalized heights above ground.}
 
-\item{threshold}{Numeric. Threshold height(s). Default = c(2, 5).}
+\item{threshold}{Numeric vector of positive thresholds in metres.
+The default thresholds are 2 and 5 metres.}
 
-\item{zmin}{numeric. Minimum \code{z} value. If set, \code{z} values (heights) below are ignored in calculations.}
+\item{zmin}{Optional height cutoff in metres. The default, \code{NA}, uses all
+heights. A supplied cutoff retains only heights strictly greater than \code{zmin}.}
 }
 \value{
-A list. Percent of points above mean and above threshold value(s).
+A named list of percentages over the retained points.
+  \code{pzabovemean} is followed by one \code{pzabove<threshold>} per
+  threshold in input order. An empty selection has a zero denominator
+  and yields \code{NaN}.
 }
 \description{
-Calculates percentage of points above specified threshold heights and mean height.
+Count the retained points strictly above their mean height and above each
+requested height threshold.
 }
 \examples{
-library(lidR)
-library(lidRmetrics)
-LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
-
-m1 <- cloud_metrics(las, ~metrics_percabove(z = Z))
-
-m2 <- pixel_metrics(las, ~metrics_percabove(z = Z, zmin = 2), res = 20)
-
+metrics_percabove(c(0, 2, 3, 5, 8), threshold = c(2, 5))
+}
+\references{
+The package's threshold-count definition uses strict
+  greater-than comparisons, as in lidR's point-count metrics.
+  See \code{\link[lidR]{stdmetrics}}.
+}
+\seealso{
+Use \code{.metrics_percabove} as a lidR formula with default arguments.
 }
 \keyword{datasets}

@@ -23,6 +23,14 @@ The lidRmetrics package is designed to provide a collection of functions for cal
 
 The package includes three sets of predefined metrics, but users are encouraged to develop their own. The following examples demonstrate how to do this.
 
+The exported formulas `.metrics_set1`, `.metrics_set2`, and `.metrics_set3`
+use their respective function's defaults. Use a formula with a function call
+to customize arguments. A `zmin` cutoff in a height metric such as
+`metrics_basic()` or `metrics_percentiles()` keeps heights strictly above the
+cutoff. In `metrics_set3()`, the voxel component applies the cutoff after
+rounding heights and the rumple component uses the full cloud. The
+`metrics_sets` help page lists each component and its arguments.
+
 We'll begin with a simple example by combining metrics_basic() and metrics_percentiles():
 
 ```{r}
@@ -43,7 +51,7 @@ Let's test the function and examine the outputs:
 
 ```{r}
 LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
+las <- readLAS(LASfile, select = "*")
 
 my_metrics <- pixel_metrics(las, ~my_metric_set(Z), res = 20)
 
@@ -83,9 +91,6 @@ my_metric_set <- function(z) {
 
 The output of the function above will look as follows:
 ```{r, echo=F}
-LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
-
 my_metrics <- pixel_metrics(las, ~my_metric_set(Z), res = 20)
 ```
 
@@ -97,7 +102,7 @@ head(as.data.frame(my_metrics),1)
 Finally, metrics can be calculated for different echo types (e.g., for first returns only, for all returns, etc.). This can be achieved using the built-in functionality of the lidR package:
 
 ```{r}
-my_metrics <- pixel_metrics(las, ~my_metric_set(Z), by_echo=c("first", "all"))
+my_metrics <- pixel_metrics(las, ~my_metric_set(Z), res = 20, by_echo = c("first", "all"))
 ```
 
 The output will include the results of metrics_basic() and metrics_percentiles(), calculated for the following scenarios: all returns with no height threshold, all returns above 2 meters, first returns only with no height threshold, and finally, first returns above 2 meters. Since point cloud subsetting is performed during metric calculation, it is important to avoid applying any filtering when loading the point cloud data or creating the catalog.

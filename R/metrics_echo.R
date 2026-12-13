@@ -1,34 +1,33 @@
-#' Number and proportion of points by echo types
-#' 
-#' Based on the return number and number of returns, point cloud returns are classified into different echo types. Two different
-#' classification routines are applied. Under the first classification routine returns are classified into First, Intermediate, and Last. 
-#' Under the second classification routine returns are classified into Single or Multiple. Function then calculates point counts and proportions 
-#' by each echo type. Ratios of Last to First, Intermediate to First, and Multiple to Single, are also calculated.
-#' 
-#' @param ReturnNumber return number
-#' @param NumberOfReturns number of returns
+#' Counts, percentages and ratios by echo class
+#'
+#' Classify valid points by position in their pulse and by the number of
+#' returns in their pulse.
+#'
+#' @param ReturnNumber Numeric vector of return positions, starting at 1.
+#' @param NumberOfReturns Numeric vector giving the total returns for each point's pulse.
+#' @param z Optional point heights in metres. The default, \code{NULL}, supplies no heights.
 #' @inheritParams metrics_basic
-#' 
-#' @return A list. Calculated metrics include:
-#' \itemize{
-#' \item Number of first (\code{n_first}), intermediate (\code{n_intermediate}), last (\code{n_last}), single (\code{n_single}), and multiple  (\code{n_multiple}) returns
-#' \item Proportion of first (\code{p_first}), intermediate (\code{p_intermediate}), last (\code{p_last}), single (\code{p_single}), and multiple  (\code{p_multiple}) returns
-#' \item Ratio of Last to First (\code{ratio_last_first}), Intermediate to First (\code{ratio_intermediate_first}), and Multiple to Single (\code{ratio_multiple_single}). 
-#' }
-#' 
-#' 
+#' @seealso Use \code{.metrics_echo} as a lidR formula with default arguments.
+#' @return A named list with counts prefixed by \code{n_} and percentages
+#'   prefixed by \code{p_} for first, intermediate, last, single and multiple
+#'   returns. The intermediate percentage retains the name
+#'   \code{p_intermidiate}. The three ratios are \code{ratio_last_first},
+#'   \code{ratio_intermediate_first} and \code{ratio_multiple_single}.
+#' @details A first return has position 1. Last returns have position equal
+#'   to their pulse total and exclude single returns. Intermediate returns
+#'   fall between the first and last. Single and multiple return categories
+#'   use the pulse total. Percentages use the count of valid records after
+#'   height filtering. Records with non-positive numbers or a return position
+#'   beyond the pulse total are excluded. Empty input gives missing values.
+#'   If all records are invalid, percentages are \code{NaN}. A ratio with
+#'   a zero denominator is \code{NA}. A cutoff supplied without heights
+#'   generates a warning and leaves counts unfiltered.
+#' @references ASPRS, LAS specification, point data record fields
+#'   \emph{Return Number} and \emph{Number of Returns}.
+#'   \url{https://github.com/ASPRSorg/LAS}.
 #' @export
-#' 
 #' @examples
-#' library(lidR)
-#' library(lidRmetrics)
-#' LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-#' las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
-#' 
-#' m1 <- cloud_metrics(las, ~metrics_echo(ReturnNumber=ReturnNumber, NumberOfReturns=NumberOfReturns))
-#' 
-#' m2 <- pixel_metrics(las, ~metrics_echo(ReturnNumber=ReturnNumber, NumberOfReturns=NumberOfReturns), res = 20)
-
+#' metrics_echo(c(1L, 1L, 2L, 3L), c(1L, 3L, 3L, 3L))
 
 metrics_echo <- function(ReturnNumber, NumberOfReturns, z=NULL, zmin=NA) {
   
@@ -45,6 +44,13 @@ metrics_echo <- function(ReturnNumber, NumberOfReturns, z=NULL, zmin=NA) {
     
   }
   
+  if (is.vector(ReturnNumber, "numeric") && is.vector(NumberOfReturns, "numeric") &&
+      length(ReturnNumber) == length(NumberOfReturns) &&
+      length(ReturnNumber) <= .Machine$integer.max) {
+    out <- echo_cpp(ReturnNumber, NumberOfReturns)
+    if (!is.null(out)) return(out)
+  }
+
   # prepare output 
   out <- list(n_first = NA_integer_,
               n_intermediate = NA_integer_,

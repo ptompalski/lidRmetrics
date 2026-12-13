@@ -41,5 +41,12 @@ inst/doc
 docs
 
 benchmarking.R
+/benchmarks/results/
+/src/*.o
+/src/*.so
+/src/*.dll
+/src/*.gcda
+/src/*.gcno
+/src/symbols.rds
 
 old

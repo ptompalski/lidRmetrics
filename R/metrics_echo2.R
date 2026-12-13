@@ -1,37 +1,27 @@
-
-
-#' Number of points by return number
-#' 
-#' Calculates the number of points by each return number.
-#' 
-#' 
-#' @param ReturnNumber return number
-#' @param KeepReturns numeric. Return numbers to include. 
-#' Allows to either limit the output to particular return numbers of interest (e.g. c(1, 3)), 
-#' or extend the output to always include the same return numbers (useful when processing multiple datasets with 
-#' different return numbers). See examples.
-#' Default c(1,2,3,4) - return numbers 1 - 4 are included. 
+#' Counts by return number
+#'
+#' Tabulate points by their actual return position within the pulse.
+#'
+#' @param ReturnNumber Numeric vector of return positions, starting at 1.
+#' @param KeepReturns Numeric return numbers to report, sorted in increasing
+#'   order. The default is \code{c(1, 2, 3, 4)}. Use \code{NULL} for observed
+#'   categories. Requested labels must be in the range 1 to 10.
+#' @param z Optional point heights in metres. The default, \code{NULL}, supplies no heights.
 #' @inheritParams metrics_basic
-#' 
-#' @return A list. Number of points by each return number.
-#' 
+#' @seealso Use \code{.metrics_echo2} as a lidR formula with default arguments.
+#' @return A named list of counts, \code{n_return_<number>}. Requested
+#'   categories that are absent have \code{NA} counts.
+#' @details If only returns 1 and 3 occur, \code{n_return_3} gives the
+#'   third-return count and \code{n_return_2} is \code{NA}. Missing return numbers
+#'   are omitted. If no return numbers can be reported, the function errors.
+#'   Supplying a cutoff without heights produces a warning and leaves counts
+#'   unfiltered.
+#' @references ASPRS, LAS specification, point data record field
+#'   \emph{Return Number}. \url{https://github.com/ASPRSorg/LAS}.
 #' @export
-#' 
 #' @examples
-#' library(lidR)
-#' library(lidRmetrics)
-#' LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-#' las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
-#' 
-#' m1 <- cloud_metrics(las, ~metrics_echo2(ReturnNumber=ReturnNumber))
-#' 
-#' #indlude only Returns 1 and 3
-#' m2 <- pixel_metrics(las, ~metrics_echo2(ReturnNumber=ReturnNumber, KeepReturns=c(1,3)), res = 20)
-#' 
-#' #include returns 1-5. In this example the highest return number is 4 but the output will still include counts for return number 5 (will be NA)
-#' m3 <- pixel_metrics(las, ~metrics_echo2(ReturnNumber=ReturnNumber, MaxReturnNumber=1:5, z=Z, zmin=2), res = 20)
-
-
+#' metrics_echo2(c(1L, 3L, 3L))
+#' metrics_echo2(c(1L, 3L, 3L), KeepReturns = NULL)
 
 metrics_echo2 <- function(ReturnNumber, KeepReturns=c(1,2,3,4), z=NULL, zmin=NA) {
   
@@ -52,27 +42,32 @@ metrics_echo2 <- function(ReturnNumber, KeepReturns=c(1,2,3,4), z=NULL, zmin=NA)
     ReturnNumber <- ReturnNumber[zfilter]
   }
   
-  #main part of the function - calculate point counts by ReturnNumber
-  PointCounts <- as.data.frame(table(ReturnNumber))
-  PointCounts$ReturnNumber <- as.numeric(PointCounts$ReturnNumber)
-  
-  #if MaxReturnnumber is provided, then limit/extend the output to match it
-  if(!is.null(KeepReturns)) {
-    # if KeepReturns is not null
-    PointCounts_max <- data.frame(ReturnNumber=KeepReturns)
-    
-    #merge
-    PointCounts <- merge(PointCounts, PointCounts_max, by="ReturnNumber", all.y = T)
+  numeric_returns <- is.vector(ReturnNumber, "numeric")
+  counts <- NULL
+  if (numeric_returns && length(ReturnNumber) <= .Machine$integer.max) {
+    counts <- return_counts_cpp(ReturnNumber)
   }
-  
-  PointCounts$ReturnNumber <- paste0("n_return_",PointCounts$ReturnNumber)
-  
-  #format output
-  PointCounts.list <- as.list(PointCounts$Freq)
-  names(PointCounts.list) <- PointCounts$ReturnNumber
-  
-  return(PointCounts.list)
-  
+
+  if (!is.null(counts)) {
+    observed <- which(counts > 0L)
+    labels <- observed - 1L
+    counts <- counts[observed]
+  } else if (numeric_returns) {
+    labels <- sort(unique(ReturnNumber), na.last = NA)
+    counts <- tabulate(match(ReturnNumber, labels), nbins = length(labels))
+  } else {
+    counts <- table(ReturnNumber)
+    labels <- names(counts)
+    counts <- as.vector(counts)
+  }
+
+  if (!is.null(KeepReturns)) {
+    KeepReturns <- sort(KeepReturns)
+    counts <- counts[match(KeepReturns, labels)]
+    labels <- KeepReturns
+  }
+  if (!length(labels)) stop("No return numbers to report.", call. = FALSE)
+  stats::setNames(as.list(counts), paste0("n_return_", labels))
 }
 
 

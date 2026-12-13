@@ -1,31 +1,34 @@
-#' Percent of points above threshold
-#' 
-#' Calculates percentage of points above specified threshold heights and mean height.
-#' 
+#' Percent of points above height thresholds
+#'
+#' Count the retained points strictly above their mean height and above each
+#' requested height threshold.
+#'
 #' @inheritParams metrics_basic
-#' @param threshold Numeric. Threshold height(s). Default = c(2, 5).
-#' @return A list. Percent of points above mean and above threshold value(s).
-#' 
-#' @examples
-#' library(lidR)
-#' library(lidRmetrics)
-#' LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-#' las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
-#' 
-#' m1 <- cloud_metrics(las, ~metrics_percabove(z = Z))
-#' 
-#' m2 <- pixel_metrics(las, ~metrics_percabove(z = Z, zmin = 2), res = 20)
-#' 
+#' @param threshold Numeric vector of positive thresholds in metres.
+#'   The default thresholds are 2 and 5 metres.
+#' @seealso Use \code{.metrics_percabove} as a lidR formula with default arguments.
+#' @return A named list of percentages over the retained points.
+#'   \code{pzabovemean} is followed by one \code{pzabove<threshold>} per
+#'   threshold in input order. An empty selection has a zero denominator
+#'   and yields \code{NaN}.
+#' @references The package's threshold-count definition uses strict
+#'   greater-than comparisons, as in lidR's point-count metrics.
+#'   See \code{\link[lidR]{stdmetrics}}.
 #' @export
-
-
+#' @examples
+#' metrics_percabove(c(0, 2, 3, 5, 8), threshold = c(2, 5))
 
 metrics_percabove <- function(z, threshold = c(2,5), zmin=NA) {
   
   #check user inputs
   if(!is.na(zmin))  assert_is_a_number(zmin)
   assert_all_are_positive(threshold)
-  
+
+  if (native_heights(z, zmin) && native_height_thresholds(threshold)) {
+    out <- height_statistics(z, zmin, "percabove", threshold)
+    if (!is.null(out)) return(out)
+  }
+
   if (!is.na(zmin)) z <- z[z>zmin]
   
   n <- length(z)

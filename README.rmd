@@ -25,6 +25,8 @@ knitr::opts_chunk$set(
   
 # lidRmetrics
 
+[![R CMD check](https://github.com/ptompalski/lidRmetrics/actions/workflows/R-CMD-check.yaml/badge.svg?branch=dev)](https://github.com/ptompalski/lidRmetrics/actions/workflows/R-CMD-check.yaml)
+
 Additional point cloud metrics for use with *_metric functions in the [`lidR`](https://github.com/r-lidar/lidR) package. 
 
 The package serves as a companion to the `lidR` package and offers a variety of functions for calculating different types of point cloud metrics. These include `metrics_basic()` for basic information about the point cloud, `metrics_percentiles()` for height percentiles, `metrics_percabove()` and `metrics_dispersion()` for characterizing the vertical structure. Additionally, `metrics_echo()` and `metrics_echo2()` provide information on the number and proportion of different return types, while `metrics_interval()` calculates the percentage of points by horizontal layers. More complex metrics such as `metrics_kde` and `metrics_voxels()` are also included. A comprehensive list of metrics and their corresponding functions can be found in the table below.
@@ -41,6 +43,10 @@ install.packages("pak") # If not already installed
 pak::pak("ptompalski/lidRmetrics")
 library(lidRmetrics)
 ```
+
+lidRmetrics requires R 4.2.0 or newer. Install `Lmoments` to
+use the three bundled metric sets and `geometry` for rumple, including set 3.
+`metrics_texture()` uses `ForestTools`.
 
 
 ## Example usage
@@ -78,7 +84,7 @@ citation("lidRmetrics")
 ```
 
 Tompalski, P. (2026). *lidRmetrics: Additional metric functions for the lidR
-package*. R package version 0.1.5.
+package*. R package version 0.2.0.
 <https://github.com/ptompalski/lidRmetrics>
 
 
@@ -90,7 +96,7 @@ package*. R package version 0.1.5.
 #### Simple descriptive statistics - `metrics_basic()`
 
 - `n` - total number of returns
-- `zmin`, `zmax`, `zmean`, `zvar`, `zsd`, `zcv`, `zskew`, `zkurt` - elevation maximum, minimum, mean, standard deviation, coefficient of variation, skewness, and kurtosis
+- `zmin`, `zmax`, `zmean`, `zvar`, `zsd`, `zcv`, `zskew`, `zkurt` - minimum, maximum, mean, sample variance, sample standard deviation, coefficient of variation in percent, skewness and kurtosis
 
 #### Height percentiles - `metrics_percentiles()`
 
@@ -114,7 +120,7 @@ Proportion of returns above a user-defined threshold. By default, percent of ret
 #### Vertical structure - `metrics_dispersion()`
 
 - `ziqr` - interquartile distance
-- `zMADmean`, `zMADmedian` - mean absolute deviation (MAD) from the mean and the median
+- `zMADmean`, `zMADmedian` - mean absolute deviation from the mean and unscaled median absolute deviation from the median
 - `CRR` - canopy relief ratio ((mean - min) / (max – min))
 - `zentropy`, `VCI` - normalized Shannon diversity index, Vertical Complexity Index
 
@@ -124,7 +130,7 @@ van Ewijk, K. Y., Treitz, P. M., & Scott, N. A. (2011). Characterizing Forest Su
 
 #### Cumulative point density - `metrics_canopydensity()` 
 
-Canopy density metrics as defined by Woods et al. 2008. Elevation range is divided into 10 equal intervals, and the cumulative proportion of returns in each interval is calculated. For example, zpcum3 is a cumulative percentage of returns located in lower 30% of maximum elevation. The results for the last (topmost) layer is not reported as it always equal to 100%. The number of layers (default = 10) can be specified by the user.
+Divide the retained height range into equal-width intervals. With the default 10 intervals, `zpcum3` reports the cumulative percentage in the first three bins. The minimum-height returns are excluded from the counts and denominator. The topmost cumulative value is omitted.
 
 - `zpcum1`
 - `zpcum2`
@@ -149,22 +155,23 @@ M. Woods, K. Lim, and P. Treitz. Predicting forest stand variables from LiDAR da
 
 #### Interval metrics - `metrics_interval()`
 
-Interval metrics - proportion of returns between specified elevation intervals. Default intervals are: 0, 0.15, 2, 5, 10, 20, and 30. 
+The default breaks are 0, 0.15, 2, 5, 10, 20, and 30 metres. Outputs are
+percentages. By default, each bin includes its lower boundary.
 
-- `pz_below_0` - proportion of returns below 0
-- `pz_0.0.15`  - proportion of returns between 0 and 0.15 m
-- `pz_0.15.2`
-- `pz_2.5`
-- `pz_5.10`
-- `pz_10.20`
-- `pz_20.30`
-- `pz_above_30` - proportion of returns above 30 
+- `pz_below_0` - percentage of returns below 0 m
+- `pz_0-0.15` - percentage of returns from 0 m up to 0.15 m
+- `pz_0.15-2`
+- `pz_2-5`
+- `pz_5-10`
+- `pz_10-20`
+- `pz_20-30`
+- `pz_above_30` - percentage of returns at or above 30 m
 
 
 #### Number and proportion of returns by echo types - `metrics_echo()` 
 
 - `n_first`, `n_intermediate`, `n_last`, `n_single`, `n_multiple` - Number of returns by echo types (First, Intermediate, Last; and Single, Multiple)
-- `p_first`, `p_intermediate`, `p_last`, `p_single`, `p_multiple` - Proportion of returns by echo types (First, Intermediate, Last; and Single, Multiple)
+- `p_first`, `p_intermidiate`, `p_last`, `p_single`, `p_multiple` - Proportion of returns by echo types (First, Intermediate, Last; and Single, Multiple)
 - `ratio_last_first`, `ratio_intermediate_first`, `ratio_multiple_single` - Ratios of return counts
 
 
@@ -185,12 +192,12 @@ i.e. creating a surface model, and calculating rumple index, into one. Top surfa
 
 #### Metrics calculated using voxels - `metrics_voxels()`
 
-A set of metrics calculated in a voxel space. For convenience, a point cloud is converted to a voxel space on the fly, without the need of using additional processing steps. Note, that because of the additional computation required to convert a point cloud to voxels, calculating voxel-based metrics is markedly slower than other metrics_* functions.
+Generate voxels from the point cloud and summarize occupied cells. A supplied `zmin` cutoff applies to rounded voxel heights.
 
-- `vn` - total number of voxels
+- `vn` - number of occupied voxels
 - `vFRall`, `vFRcanopy` - filled ratio; FRall - a ratio between the number of filled voxels and all voxels located in the maximum extent of the point cloud. In case of  FRcanopy empty voxels above the canopy are excluded in the calculations. 
 - `vzrumple` - vertical rumple
-- `vzsd`, `vzcv` - voxel elevation standard deviation and coefficient of variation
+- `vzsd`, `vzcv` - standard deviation and coefficient of variation of the scaled vertical histogram counts
 - `OpenGapSpace`, `ClosedGapSpace`, `Euphotic`, `Oligophotic` - Canopy volume classes based on Lefsky et al 1999
 
 See: 
@@ -227,50 +234,65 @@ http://lastools.org/download/lascanopy_README.txt
 
 #### GLCM (Grey-Level Co-Occurence Matrix) metrics of a canopy height model (CHM) - `metrics_texture()`
 
-`glcm_mean`, `glcm_variance`, `glcm_autoCorrelation`, `glcm_cProminence`, `glcm_cShade`, `glcm_cTendency`, `glcm_contrast`, `glcm_correlation`, `glcm_differenceEntropy`, `glcm_dissimilarity`, `glcm_energy`, `glcm_entropy`, `glcm_homogeneity1`, `glcm_homogeneity2`, `glcm_IDMN`, `glcm_IDN`, `glcm_inverseVariance`, `glcm_maxProb`, `glcm_sumAverage`, `glcm_sumEntropy`, `glcm_sumVariance`
+With the supported ForestTools 1.0.3 defaults, outputs include `glcm_contrast`, `glcm_dissimilarity`, `glcm_homogeneity`, `glcm_ASM`, `glcm_entropy`, `glcm_mean`, `glcm_variance` and `glcm_correlation`. Custom ForestTools options determine the output statistics.
 
 Requires the {ForestTools} package (https://github.com/andrew-plowright/ForestTools). ForestTools::glcm() function is used to calculate the GLCM statistics (see package manual for details)
 
 ## Benchmarking
 
-The processing time required for each function in the package varies, sometimes significantly, depending on the calculations involved. The figure below presents the average processing time for each `metrics_*` function included in the package. This benchmark was conducted using the "Megaplot.laz" dataset from the `lidR` package, with iterative calls to the `pixel_metrics()` function. It's important to note that the results of this benchmark are dependent on the workstation's specifications and should be considered as a relative indication of the processing time required.
+Processing time varies between functions, depending on the calculations
+involved. The figures below show the median of seven
+`lidR::pixel_metrics()` calls on 20 m cells of the `Megaplot.laz` dataset
+from `lidR` (81,590 points) with default parameters. Each function is
+timed in the current C++ implementation and in the original R
+implementation (lidRmetrics 0.1.5). Both builds return the same metric
+values. The timings come from one Linux workstation (Intel Xeon Gold 5218,
+R 4.6.1, one lidR thread) and indicate relative processing time only. The
+[benchmark guide](benchmarks/README.md#readme-figures)
+describes how to reproduce them.
 
+```{r benchmark-data, echo=FALSE}
+bm <- utils::read.csv("benchmarks/megaplot-linux.csv", stringsAsFactors = FALSE)
+original <- bm[bm$build == "Original R", ]
+cpp <- bm[bm$build != "Original R", ]
+bm <- data.frame(metric = original$metric, original = original$median_s,
+                 cpp = cpp$median_s[match(original$metric, cpp$metric)])
+bm$id <- paste0("metrics_", bm$metric, "()")
 
-
-```{r, warning=F, echo=F, message=F}
-library(tidyverse)
-library(bench)
-bm2 <- read_csv("results_benchmark.csv")
-bm2$median <- bench::as_bench_time(bm2$median)
-bm2 <- bm2 %>% mutate(id = fct_rev(factor(id)))
-
-
-ggplot(bm2, aes(id, median)) + 
-  geom_point() +
-  geom_segment( aes(x=id, xend=id, y=0, yend=median))+ 
-  coord_flip()+
-  bench::scale_y_bench_time(breaks=c(0.1,0.5,1,2,5,10,20))+
-  theme_light()+
-  theme(axis.title = element_blank(),
-        panel.grid = element_blank())
-
+plot_benchmark <- function(data) {
+  speedup <- function(x) sprintf(ifelse(x < 10, "%.1f\u00d7", "%.0f\u00d7"), x)
+  data$id <- factor(data$id, levels = data$id[order(data$cpp)])
+  ggplot2::ggplot(data, ggplot2::aes(y = id)) +
+    ggplot2::geom_segment(ggplot2::aes(x = cpp, xend = original, yend = id),
+                          colour = "grey75") +
+    ggplot2::geom_point(ggplot2::aes(x = original, colour = "Original R"), size = 2) +
+    ggplot2::geom_point(ggplot2::aes(x = cpp, colour = "C++"), size = 2.5) +
+    ggplot2::geom_text(ggplot2::aes(x = original, label = speedup(original / cpp)),
+                       hjust = -0.4, size = 3, colour = "grey30") +
+    ggplot2::scale_x_log10(breaks = c(0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20),
+                           labels = function(x) ifelse(x < 1, paste(x * 1000, "ms"), paste(x, "s")),
+                           expand = ggplot2::expansion(mult = c(0.05, 0.12))) +
+    ggplot2::scale_colour_manual(values = c("C++" = "#006B67", "Original R" = "#A74432"),
+                                 breaks = c("C++", "Original R")) +
+    ggplot2::labs(x = "Median elapsed time (log scale)", y = NULL, colour = NULL) +
+    ggplot2::theme_light() +
+    ggplot2::theme(panel.grid.major.y = ggplot2::element_blank(),
+                   panel.grid.minor = ggplot2::element_blank(),
+                   legend.position = "top")
+}
 ```
 
-The figure below presents the average processing time for each `metrics_set*` function.
+The figure below presents the processing time for each `metrics_*` function.
+Labels show the speedup of the C++ implementation.
 
-```{r, warning=F, echo=F, message=F, fig.height=2}
-bm3 <- read_csv("results_benchmark_sets.csv")
-bm3$median <- bench::as_bench_time(bm3$median)
-bm3 <- bm3 %>% mutate(id = fct_rev(factor(id)))
+```{r benchmark-metrics, echo=FALSE}
+plot_benchmark(bm[!startsWith(bm$metric, "set"), ])
+```
 
-ggplot(bm3, aes(id, median)) + 
-  geom_point() +
-  geom_segment( aes(x=id, xend=id, y=0, yend=median))+ 
-  coord_flip()+
-  bench::scale_y_bench_time(breaks=c(0.1,1,2,5,10,15))+
-  theme_light()+
-  theme(axis.title = element_blank(),
-        panel.grid = element_blank())
+The figure below presents the processing time for each metric set.
+
+```{r benchmark-sets, echo=FALSE, fig.height=2.2}
+plot_benchmark(bm[startsWith(bm$metric, "set"), ])
 ```
 
 

@@ -4,7 +4,7 @@
 \name{metrics_echo2}
 \alias{metrics_echo2}
 \alias{.metrics_echo2}
-\title{Number of points by return number}
+\title{Counts by return number}
 \format{
 An object of class \code{formula} of length 2.
 }
@@ -14,36 +14,40 @@ metrics_echo2(ReturnNumber, KeepReturns = c(1, 2, 3, 4), z = NULL, zmin = NA)
 .metrics_echo2
 }
 \arguments{
-\item{ReturnNumber}{return number}
+\item{ReturnNumber}{Numeric vector of return positions, starting at 1.}
 
-\item{KeepReturns}{numeric. Return numbers to include. 
-Allows to either limit the output to particular return numbers of interest (e.g. c(1, 3)), 
-or extend the output to always include the same return numbers (useful when processing multiple datasets with 
-different return numbers). See examples.
-Default c(1,2,3,4) - return numbers 1 - 4 are included.}
+\item{KeepReturns}{Numeric return numbers to report, sorted in increasing
+order. The default is \code{c(1, 2, 3, 4)}. Use \code{NULL} for observed
+categories. Requested labels must be in the range 1 to 10.}
 
-\item{z}{Z coordinate of the point cloud (point heights)}
+\item{z}{Optional point heights in metres. The default, \code{NULL}, supplies no heights.}
 
-\item{zmin}{numeric. Minimum \code{z} value. If set, \code{z} values (heights) below are ignored in calculations.}
+\item{zmin}{Optional height cutoff in metres. The default, \code{NA}, uses all
+heights. A supplied cutoff retains only heights strictly greater than \code{zmin}.}
 }
 \value{
-A list. Number of points by each return number.
+A named list of counts, \code{n_return_<number>}. Requested
+  categories that are absent have \code{NA} counts.
 }
 \description{
-Calculates the number of points by each return number.
+Tabulate points by their actual return position within the pulse.
+}
+\details{
+If only returns 1 and 3 occur, \code{n_return_3} gives the
+  third-return count and \code{n_return_2} is \code{NA}. Missing return numbers
+  are omitted. If no return numbers can be reported, the function errors.
+  Supplying a cutoff without heights produces a warning and leaves counts
+  unfiltered.
 }
 \examples{
-library(lidR)
-library(lidRmetrics)
-LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
-
-m1 <- cloud_metrics(las, ~metrics_echo2(ReturnNumber=ReturnNumber))
-
-#indlude only Returns 1 and 3
-m2 <- pixel_metrics(las, ~metrics_echo2(ReturnNumber=ReturnNumber, KeepReturns=c(1,3)), res = 20)
-
-#include returns 1-5. In this example the highest return number is 4 but the output will still include counts for return number 5 (will be NA)
-m3 <- pixel_metrics(las, ~metrics_echo2(ReturnNumber=ReturnNumber, MaxReturnNumber=1:5, z=Z, zmin=2), res = 20)
+metrics_echo2(c(1L, 3L, 3L))
+metrics_echo2(c(1L, 3L, 3L), KeepReturns = NULL)
+}
+\references{
+ASPRS, LAS specification, point data record field
+  \emph{Return Number}. \url{https://github.com/ASPRSorg/LAS}.
+}
+\seealso{
+Use \code{.metrics_echo2} as a lidR formula with default arguments.
 }
 \keyword{datasets}

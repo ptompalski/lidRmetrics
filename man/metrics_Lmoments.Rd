@@ -4,7 +4,7 @@
 \name{metrics_Lmoments}
 \alias{metrics_Lmoments}
 \alias{.metrics_Lmoments}
-\title{L-moments and L-moment ratios}
+\title{Sample L-moments and ratios}
 \format{
 An object of class \code{formula} of length 2.
 }
@@ -14,29 +14,36 @@ metrics_Lmoments(z, zmin = NA)
 .metrics_Lmoments
 }
 \arguments{
-\item{z}{Z coordinate of the point cloud (point heights)}
+\item{z}{Numeric point heights in metres, typically normalized heights above ground.}
 
-\item{zmin}{numeric. Minimum \code{z} value. If set, \code{z} values (heights) below are ignored in calculations.}
+\item{zmin}{Optional height cutoff in metres. The default, \code{NA}, uses all
+heights. A supplied cutoff retains only heights strictly greater than \code{zmin}.}
 }
 \value{
-A list. L-moments and L-moment ratios
-\itemize{
-\item L-moments: \code{L1}, \code{L2}, \code{L3}, \code{L4}
-\item L-moment ratios: \code{Lskew} (\code{L3}/\code{L2}), \code{Lkurt} (\code{L4}/\code{L2}), and \code{Lcoefvar} (\code{L2}/\code{L1})
-}
+A named list with \code{L1} through \code{L4} in metres and the
+  dimensionless ratios \code{Lskew} (L3/L2), \code{Lkurt} (L4/L2) and
+  \code{Lcoefvar} (L2/L1). An empty selection yields missing values.
+  Other short samples follow \code{Lmoments::Lmoments()} conventions.
+  Ratios with zero denominators may be non-finite.
 }
 \description{
-Calculates L-moments and L-moment ratios of point cloud heihts.
+Compute the first four sample L-moments of the retained heights.
+}
+\details{
+Requires the optional Lmoments package.
 }
 \examples{
-library(lidR)
-library(lidRmetrics)
-LASfile <- system.file("extdata", "Megaplot.laz", package="lidR")
-las <- readLAS(LASfile, select = "*", filter = "-keep_random_fraction 0.5")
-
-m1 <- cloud_metrics(las, ~metrics_Lmoments(z = Z))
-
-m2 <- pixel_metrics(las, ~metrics_Lmoments(z = Z, zmin = 2), res = 20)
-
+if (requireNamespace("Lmoments", quietly = TRUE)) {
+  metrics_Lmoments(c(0, 1, 2, 4, 8))
+}
+}
+\references{
+Hosking, J. R. M. (1990). L-moments: analysis and estimation of
+  distributions using linear combinations of order statistics. Journal of the
+  Royal Statistical Society B, 52, 105–124.
+  \doi{10.1111/j.2517-6161.1990.tb01775.x}.
+}
+\seealso{
+Use \code{.metrics_Lmoments} as a lidR formula with default arguments.
 }
 \keyword{datasets}

@@ -1,7 +1,9 @@
 # lidRmetrics
 
 [![R CMD
-check](https://github.com/ptompalski/lidRmetrics/actions/workflows/R-CMD-check.yaml/badge.svg?branch=dev)](https://github.com/ptompalski/lidRmetrics/actions/workflows/R-CMD-check.yaml)
+check](https://github.com/ptompalski/lidRmetrics/actions/workflows/R-CMD-check.yaml/badge.svg?branch=main)](https://github.com/ptompalski/lidRmetrics/actions/workflows/R-CMD-check.yaml)
+[![Codecov test
+coverage](https://codecov.io/gh/ptompalski/lidRmetrics/branch/main/graph/badge.svg)](https://app.codecov.io/gh/ptompalski/lidRmetrics?branch=main)
 
 Additional point cloud metrics for use with \*\_metric functions in the
 [`lidR`](https://github.com/r-lidar/lidR) package.
@@ -136,9 +138,10 @@ percent of returns above mean elevation, above 2 and 5 m are calculated.
 - `zentropy`, `VCI` - normalized Shannon diversity index, Vertical
   Complexity Index
 
-see: van Ewijk, K. Y., Treitz, P. M., & Scott, N. A. (2011).
-Characterizing Forest Succession in Central Ontario using LAS-derived
-Indices. Photogrammetric Engineering and Remote Sensing, 77(3), 261-269
+**Reference:** van Ewijk, K. Y., Treitz, P. M., & Scott, N. A. (2011).
+Characterizing forest succession in Central Ontario using lidar-derived
+indices. *Photogrammetric Engineering & Remote Sensing*, *77*(3),
+261–269. <https://doi.org/10.14358/PERS.77.3.261>
 
 #### Cumulative point density - `metrics_canopydensity()`
 
@@ -153,9 +156,10 @@ counts and denominator. The topmost cumulative value is omitted.
 - `zpcum8`
 - `zpcum9`
 
-See: M. Woods, K. Lim, and P. Treitz. Predicting forest stand variables
-from LiDAR data in the Great Lakes – St. Lawrence forest of Ontario. The
-Forestry Chronicle. 84(6): 827-839.
+**Reference:** Woods, M., Lim, K., & Treitz, P. (2008). Predicting
+forest stand variables from LiDAR data in the Great Lakes – St. Lawrence
+forest of Ontario. *The Forestry Chronicle*, *84*(6), 827–839.
+<https://doi.org/10.5558/tfc84827-6>
 
 #### L-moments metrics - `metrics_Lmoments()`
 
@@ -225,13 +229,13 @@ supplied `zmin` cutoff applies to rounded voxel heights.
 - `vzsd`, `vzcv` - standard deviation and coefficient of variation of
   the scaled vertical histogram counts
 - `OpenGapSpace`, `ClosedGapSpace`, `Euphotic`, `Oligophotic` - Canopy
-  volume classes based on Lefsky et al 1999
+  volume classes based on Lefsky et al. (1999)
 
-See: Lefsky, M. A., Cohen, W. B., Acker, S. A., Parker, G. G., Spies, T.
-A., & Harding, D. (1999). Lidar Remote Sensing of the Canopy Structure
-and Biophysical Properties of Douglas-Fir Western Hemlock Forests.
-Remote Sensing of Environment, 70(3), 339–361.
-<doi:10.1016/S0034-4257(99)00052-8>
+**Reference:** Lefsky, M. A., Cohen, W. B., Acker, S. A., Parker, G. G.,
+Spies, T. A., & Harding, D. (1999). Lidar remote sensing of the canopy
+structure and biophysical properties of Douglas-fir western hemlock
+forests. *Remote Sensing of Environment*, *70*(3), 339–361.
+<https://doi.org/10.1016/S0034-4257(99)00052-8>
 
 #### Metrics based on kernel density estimation - `metrics_kde()`
 
@@ -254,8 +258,9 @@ bandwidth used when estimating kernel density.
 - `kde_peak2_diff` - distance (height difference) between peaks 2 and 3
 - `…`
 
-See: McGaughey, R.J., 2021. FUSION/LDV: Software for LIDAR Data Analysis
-and Visualization.
+**Reference:** McGaughey, R. J. (2021). *FUSION/LDV: Software for LIDAR
+data analysis and visualization*. USDA Forest Service, Pacific Northwest
+Research Station.
 <http://forsys.cfr.washington.edu/software/fusion/FUSION_manual.pdf>
 
 #### Height of median energy - `metrics_HOME()`
@@ -263,7 +268,8 @@ and Visualization.
 - `HOME` - calculations based on LAStools’ implementation of the HOME
   metric.
 
-See: <http://lastools.org/download/lascanopy_README.txt>
+**Reference:** rapidlasso GmbH. *lascanopy README*. LAStools.
+<https://github.com/LAStools/LAStools/blob/master/bin/lascanopy_README.md>
 
 #### GLCM (Grey-Level Co-Occurence Matrix) metrics of a canopy height model (CHM) - `metrics_texture()`
 
@@ -272,10 +278,11 @@ With the supported ForestTools 1.0.3 defaults, outputs include
 `glcm_entropy`, `glcm_mean`, `glcm_variance` and `glcm_correlation`.
 Custom ForestTools options determine the output statistics.
 
-Requires the {ForestTools} package
-(<https://github.com/andrew-plowright/ForestTools>). ForestTools::glcm()
-function is used to calculate the GLCM statistics (see package manual
-for details)
+Requires the
+[ForestTools](https://github.com/andrew-plowright/ForestTools) package.
+The GLCM statistics are calculated with
+[`ForestTools::glcm()`](https://rdrr.io/pkg/ForestTools/man/glcm.html)
+(see its help page for details).
 
 ## Benchmarking
 

@@ -72,7 +72,7 @@ if (requireNamespace("geometry", quietly = TRUE)) {
 #> 
 #> While executing:  | qhull d Qbb T0 QbB  Qt
 #> Options selected for Qhull 2020.2.r 2020/08/31:
-#>   run-id 1214787824  delaunay  Qbbound-last  QbBound-unit-box 0.5  Qtriangulate
+#>   run-id 1278284670  delaunay  Qbbound-last  QbBound-unit-box 0.5  Qtriangulate
 #>   _pre-merge  _zero-centrum  Pgood  _max-width  1  Error-roundoff 6.9e-16
 #>   _one-merge 4.9e-15  _near-inside 2.4e-14  Visible-distance 1.4e-15
 #>   U-max-coplanar 1.4e-15  Width-outside 2.8e-15  _wide-facet 8.3e-15

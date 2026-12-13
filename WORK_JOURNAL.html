@@ -391,6 +391,21 @@
 <li>Version: <code>DESCRIPTION</code> is now 0.2.0 and the NEWS heading is <code>lidRmetrics 0.2.0</code>. <code>README.rmd</code> no longer says “development version” and cites 0.2.0. Re-rendered <code>README.md</code>, restoring the trailing comment block as before.</li>
 <li>Next: push <code>dev</code> when requested and confirm hosted CI is green on Ubuntu, macOS and both Windows lanes. Then tick the R 4.2.0 checkbox in PLAN.md and open the PR from <code>dev</code> to <code>main</code>.</li>
 </ul></div>
+<div class="section level2">
+<h2 id="id_2026-12-13--codecov-badge">2026-12-13 — Codecov badge<a class="anchor" aria-label="anchor" href="#id_2026-12-13--codecov-badge"></a></h2>
+<ul><li>After PR #28 was merged, the user asked why no coverage badge appeared. The coverage workflow uploads to Codecov, which reports 99.48% (1,733 of 1,742 lines) for merge commit <code>45ec2ef</code> on <code>main</code>, and the badge SVG is served. The README simply had no Codecov badge. Added it after the R CMD check badge in <code>README.rmd</code> and the same line in <code>README.md</code>, without re-rendering. Committed locally on <code>dev</code>, not pushed.</li>
+</ul></div>
+<div class="section level2">
+<h2 id="id_2026-12-13--readme-citation-formatting">2026-12-13 — README citation formatting<a class="anchor" aria-label="anchor" href="#id_2026-12-13--readme-citation-formatting"></a></h2>
+<ul><li>Formatted metric references in README.rmd as <code>**Reference:**</code> APA-style entries with italic journal/volume and DOI links (van Ewijk et al. 2011, Woods et al. 2008, Lefsky et al. 1999, McGaughey 2021, LAStools lascanopy); ForestTools sentence now links to the package with <code><a href="https://rdrr.io/pkg/ForestTools/man/glcm.html" class="external-link">ForestTools::glcm()</a></code>.</li>
+<li>Corrected van Ewijk title (“lidar-derived indices”); replaced dead lastools.org HOME link (404) with the LAStools GitHub lascanopy README (200). DOIs verified via doi.org/Crossref.</li>
+<li>Re-rendered README.md (lib-deps R_LIBS); restored trailing HTML comment block; benchmark SVGs unchanged.</li>
+<li>Next: push dev and merge to main so badge and citations appear on GitHub; consider switching R CMD check badge from <code>?branch=dev</code> to main.</li>
+</ul></div>
+<div class="section level2">
+<h2 id="id_2026-12-13--r-cmd-check-badge-points-to-main">2026-12-13 — R CMD check badge points to main<a class="anchor" aria-label="anchor" href="#id_2026-12-13--r-cmd-check-badge-points-to-main"></a></h2>
+<ul><li>Changed the R CMD check badge in README.rmd and README.md from <code>?branch=dev</code> to <code>?branch=main</code> (workflow runs on main pushes; latest main run 49174065674 passed). One-line edit applied to both files; no re-render needed.</li>
+</ul></div>
 </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

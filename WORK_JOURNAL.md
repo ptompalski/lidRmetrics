@@ -355,3 +355,10 @@ Changed files
 ## 2026-12-13 — Codecov badge
 
 - After PR #28 was merged, the user asked why no coverage badge appeared. The coverage workflow uploads to Codecov, which reports 99.48% (1,733 of 1,742 lines) for merge commit `45ec2ef` on `main`, and the badge SVG is served. The README simply had no Codecov badge. Added it after the R CMD check badge in `README.rmd` and the same line in `README.md`, without re-rendering. Committed locally on `dev`, not pushed.
+
+## 2026-12-13 — README citation formatting
+
+- Formatted metric references in README.rmd as `**Reference:**` APA-style entries with italic journal/volume and DOI links (van Ewijk et al. 2011, Woods et al. 2008, Lefsky et al. 1999, McGaughey 2021, LAStools lascanopy); ForestTools sentence now links to the package with `ForestTools::glcm()`.
+- Corrected van Ewijk title ("lidar-derived indices"); replaced dead lastools.org HOME link (404) with the LAStools GitHub lascanopy README (200). DOIs verified via doi.org/Crossref.
+- Re-rendered README.md (lib-deps R_LIBS); restored trailing HTML comment block; benchmark SVGs unchanged.
+- Next: push dev and merge to main so badge and citations appear on GitHub; consider switching R CMD check badge from `?branch=dev` to main.

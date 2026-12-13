@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 #include <tuple>
 
@@ -20,17 +21,117 @@ bool same_column(const Voxel& a, const Voxel& b) {
 
 } // namespace
 
+namespace {
+
+// Keys up to 2^50 keep key * vox_size exactly ordered and distinct, so integer
+// keys reproduce the lexicographic order of the rounded coordinates.
+constexpr double exact_key_limit = 1125899906842624.0;
+
+struct Key {
+    double x;
+    double y;
+    double z;
+};
+
+unsigned bits_for(std::uint64_t span) {
+    unsigned bits = 0;
+    while (span > 0) {
+        ++bits;
+        span >>= 1;
+    }
+    return bits;
+}
+
+} // namespace
+
 std::optional<std::vector<Voxel>> occupied_voxels(const double* x, const double* y,
                                                  const double* z, std::size_t size,
-                                                 double cutoff) {
-    std::vector<Voxel> occupied;
-    occupied.reserve(size);
+                                                 double vox_size, double cutoff) {
+    // Match lidR::round_any(): round(value / accuracy) * accuracy.
+    std::vector<Key> keys;
+    keys.reserve(size);
+    double low[3] = {INFINITY, INFINITY, INFINITY};
+    double high[3] = {-INFINITY, -INFINITY, -INFINITY};
     for (std::size_t j = 0; j < size; ++j) {
-        if (!std::isfinite(x[j]) || !std::isfinite(y[j]) || !std::isfinite(z[j])) {
+        const Key key{std::round(x[j] / vox_size), std::round(y[j] / vox_size),
+                      std::round(z[j] / vox_size)};
+        if (!std::isfinite(key.x * vox_size) || !std::isfinite(key.y * vox_size) ||
+            !std::isfinite(key.z * vox_size)) {
             return std::nullopt;
         }
-        if (z[j] > cutoff) occupied.push_back({x[j], y[j], z[j]});
+        if (!(key.z * vox_size > cutoff)) continue;
+        keys.push_back(key);
+        const double values[3] = {key.x, key.y, key.z};
+        for (int axis = 0; axis < 3; ++axis) {
+            low[axis] = std::min(low[axis], values[axis]);
+            high[axis] = std::max(high[axis], values[axis]);
+        }
     }
+
+    std::vector<Voxel> occupied;
+    if (keys.empty()) return occupied;
+    const auto emit = [&](double kx, double ky, double kz) {
+        occupied.push_back({kx * vox_size, ky * vox_size, kz * vox_size});
+    };
+    bool exact = true;
+    for (int axis = 0; axis < 3; ++axis) {
+        exact &= std::abs(low[axis]) <= exact_key_limit && std::abs(high[axis]) <= exact_key_limit;
+    }
+    if (exact) {
+        const std::uint64_t span[3] = {
+            static_cast<std::uint64_t>(high[0] - low[0]) + 1,
+            static_cast<std::uint64_t>(high[1] - low[1]) + 1,
+            static_cast<std::uint64_t>(high[2] - low[2]) + 1};
+        const auto offset = [&](const Key& key, int axis) {
+            const double value = axis == 0 ? key.x : axis == 1 ? key.y : key.z;
+            return static_cast<std::uint64_t>(value - low[axis]);
+        };
+        const long double cells = static_cast<long double>(span[0]) * span[1] * span[2];
+        if (cells <= std::max<long double>(8.0L * keys.size(), 65536.0L)) {
+            // Mark a dense occupancy grid and read it back in x, y, z order.
+            std::vector<unsigned char> filled(static_cast<std::size_t>(cells), 0);
+            for (const auto& key : keys) {
+                filled[(offset(key, 0) * span[1] + offset(key, 1)) * span[2] + offset(key, 2)] = 1;
+            }
+            std::size_t index = 0;
+            for (std::uint64_t i = 0; i < span[0]; ++i) {
+                for (std::uint64_t j = 0; j < span[1]; ++j) {
+                    for (std::uint64_t k = 0; k < span[2]; ++k, ++index) {
+                        if (filled[index]) {
+                            emit(low[0] + static_cast<double>(i), low[1] + static_cast<double>(j),
+                                 low[2] + static_cast<double>(k));
+                        }
+                    }
+                }
+            }
+            return occupied;
+        }
+        const unsigned bits_y = bits_for(span[1] - 1);
+        const unsigned bits_z = bits_for(span[2] - 1);
+        if (bits_for(span[0] - 1) + bits_y + bits_z <= 64) {
+            // Sort packed offsets when the occupied region is sparse.
+            std::vector<std::uint64_t> packed;
+            packed.reserve(keys.size());
+            for (const auto& key : keys) {
+                packed.push_back((offset(key, 0) << bits_y << bits_z) |
+                                 (offset(key, 1) << bits_z) | offset(key, 2));
+            }
+            std::sort(packed.begin(), packed.end());
+            packed.erase(std::unique(packed.begin(), packed.end()), packed.end());
+            const std::uint64_t mask_z = bits_z ? (~std::uint64_t{0} >> (64 - bits_z)) : 0;
+            const std::uint64_t mask_y = bits_y ? (~std::uint64_t{0} >> (64 - bits_y)) : 0;
+            occupied.reserve(packed.size());
+            for (const auto value : packed) {
+                emit(low[0] + static_cast<double>(value >> bits_y >> bits_z),
+                     low[1] + static_cast<double>((value >> bits_z) & mask_y),
+                     low[2] + static_cast<double>(value & mask_z));
+            }
+            return occupied;
+        }
+    }
+
+    occupied.reserve(keys.size());
+    for (const auto& key : keys) emit(key.x, key.y, key.z);
     std::sort(occupied.begin(), occupied.end(), [](const Voxel& a, const Voxel& b) {
         return coordinates(a) < coordinates(b);
     });
@@ -38,6 +139,28 @@ std::optional<std::vector<Voxel>> occupied_voxels(const double* x, const double*
         return coordinates(a) == coordinates(b);
     }), occupied.end());
     return occupied;
+}
+
+std::optional<std::vector<double>> regular_axis(double from, double to, double by) {
+    // Follow seq.default(from, to, by = by) for finite doubles with from <= to and by > 0.
+    const double del = to - from;
+    if (del == 0 && to == 0) return std::vector<double>{to};
+    const double n = del / by;
+    if (!std::isfinite(del) || !std::isfinite(n) || n < 0 ||
+        n > std::numeric_limits<int>::max()) {
+        return std::nullopt;
+    }
+    if (std::abs(del) / std::max(std::abs(to), std::abs(from)) <
+        100 * std::numeric_limits<double>::epsilon()) {
+        return std::vector<double>{from};
+    }
+    const double steps = std::trunc(n + 1e-10);
+    if (steps > std::numeric_limits<int>::max()) return std::nullopt;
+    std::vector<double> axis(static_cast<std::size_t>(steps) + 1);
+    for (std::size_t j = 0; j < axis.size(); ++j) {
+        axis[j] = std::min(from + static_cast<double>(j) * by, to);
+    }
+    return axis;
 }
 
 VoxelCounts count_voxels(const std::vector<Voxel>& occupied,

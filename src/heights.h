@@ -223,16 +223,18 @@ std::optional<std::size_t> home_from_order(const Height* z, const Intensity* int
 template <typename Height, typename Intensity>
 std::optional<std::size_t> home(const Height* z, const Intensity* intensity,
                                std::size_t size, double cutoff) {
-    std::vector<std::size_t> order;
-    order.reserve(size);
+    // Sorting contiguous (height, index) pairs gives the same order as an
+    // indirect height-then-index comparison, with better memory locality.
+    std::vector<std::pair<Height, std::size_t>> points;
+    points.reserve(size);
     for (std::size_t j = 0; j < size; ++j) {
         if (!finite_input(z[j]) || !finite_input(intensity[j])) return std::nullopt;
-        if (z[j] > cutoff) order.push_back(j);
+        if (z[j] > cutoff) points.emplace_back(z[j], j);
     }
-    std::sort(order.begin(), order.end(), [&](std::size_t lhs, std::size_t rhs) {
-        if (z[lhs] == z[rhs]) return lhs < rhs;
-        return z[lhs] < z[rhs];
-    });
+    std::sort(points.begin(), points.end());
+    std::vector<std::size_t> order(points.size());
+    std::transform(points.begin(), points.end(), order.begin(),
+                   [](const auto& point) { return point.second; });
     return home_from_order(z, intensity, size, order.data(), order.size());
 }
 

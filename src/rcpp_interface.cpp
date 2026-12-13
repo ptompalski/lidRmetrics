@@ -43,6 +43,8 @@ public:
         ++next_;
     }
 
+    R_xlen_t size() const { return next_; }
+
     Rcpp::List finish() {
         values_.names() = names_;
         return values_;
@@ -354,8 +356,15 @@ Rcpp::RObject set_result(lidrmetrics::Heights<T>& heights, const Rcpp::NumericVe
     add_percentiles(result, heights, probabilities);
     if (!add_percabove(result, heights, threshold) ||
         !add_dispersion(result, heights, dz, NA_REAL, sequence, true) ||
-        !add_canopy(result, heights, intervals, sequence, true) ||
-        !add_lmoments(result, heights)) return R_NilValue;
+        !add_canopy(result, heights, intervals, sequence, true)) return R_NilValue;
+    // Reserve declined L-moments for the R wrapper instead of recomputing the whole set.
+    const R_xlen_t lmoments_start = result.size();
+    const bool lmoments_declined = !add_lmoments(result, heights);
+    if (lmoments_declined) {
+        for (const char* name : {"L1", "L2", "L3", "L4", "Lskew", "Lkurt", "Lcoefvar"}) {
+            result.add(name, NA_REAL);
+        }
+    }
 
     // The set's dz controls dispersion. LAD uses the standalone defaults.
     if (heights.size() > 2 && heights.maximum() - std::max(heights.minimum(), 2.0) >= INT_MAX) {
@@ -388,7 +397,9 @@ Rcpp::RObject set_result(lidrmetrics::Heights<T>& heights, const Rcpp::NumericVe
             }
         }
     }
-    return result.finish();
+    Rcpp::List out = result.finish();
+    if (lmoments_declined) out.attr("lmoments_fallback") = static_cast<int>(lmoments_start + 1);
+    return out;
 }
 
 } // namespace
@@ -591,25 +602,39 @@ SEXP texture_glcm_cpp(Rcpp::IntegerVector levels, int columns) {
         Rcpp::_["glcm_correlation"] = result->correlation);
 }
 
-// Summarize rounded sparse occupancy on the original R axes.
+// Round points to voxels and summarize sparse occupancy on the original R axes.
+// The optional axis callback replaces the native seq() rule in tests.
 // [[Rcpp::export(rng = false)]]
 SEXP voxels_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector z,
-                double vox_size, double zmin, Rcpp::Function axis, Rcpp::Function histogram) {
+                double vox_size, double zmin, Rcpp::Function histogram,
+                Rcpp::Nullable<Rcpp::Function> axis = R_NilValue) {
     const auto occupied = lidrmetrics::occupied_voxels(x.begin(), y.begin(), z.begin(),
-                                                       z.size(), cutoff(zmin));
+                                                       z.size(), vox_size, cutoff(zmin));
     if (!occupied) return Rcpp::wrap(false);
     if (occupied->empty()) return R_NilValue;
 
-    const auto grid_axis = [&](auto member) -> Rcpp::NumericVector {
+    const auto make_axis = [&](double from, double to) -> std::optional<Rcpp::NumericVector> {
+        if (axis.isNotNull()) {
+            return Rcpp::NumericVector(Rcpp::Function(axis)(from, to, vox_size));
+        }
+        const auto values = lidrmetrics::regular_axis(from, to, vox_size);
+        if (!values) return std::nullopt;
+        return Rcpp::NumericVector(values->begin(), values->end());
+    };
+    const auto grid_axis = [&](auto member) {
         const auto bounds = std::minmax_element(occupied->begin(), occupied->end(),
             [&](const auto& a, const auto& b) { return a.*member < b.*member; });
-        return axis((*bounds.first).*member, (*bounds.second).*member, vox_size);
+        return make_axis((*bounds.first).*member, (*bounds.second).*member);
     };
-    const auto grid_x = grid_axis(&lidrmetrics::Voxel::x);
-    const auto grid_y = grid_axis(&lidrmetrics::Voxel::y);
+    const auto axis_x = grid_axis(&lidrmetrics::Voxel::x);
+    const auto axis_y = grid_axis(&lidrmetrics::Voxel::y);
     const auto z_bounds = std::minmax_element(occupied->begin(), occupied->end(),
         [](const auto& a, const auto& b) { return a.z < b.z; });
-    const auto grid_z = Rcpp::NumericVector(axis(z_bounds.first->z, z_bounds.second->z, vox_size));
+    const auto axis_z = make_axis(z_bounds.first->z, z_bounds.second->z);
+    if (!axis_x || !axis_y || !axis_z) return Rcpp::wrap(false);
+    const Rcpp::NumericVector& grid_x = *axis_x;
+    const Rcpp::NumericVector& grid_y = *axis_y;
+    const Rcpp::NumericVector& grid_z = *axis_z;
     if (!strictly_increasing(grid_x) || !strictly_increasing(grid_y) ||
         !strictly_increasing(grid_z)) {
         return Rcpp::wrap(false);

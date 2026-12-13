@@ -42,18 +42,13 @@ metrics_voxels <- function(x, y, z, vox_size=1, zmin = NA) {
       is.vector(vox_size) && length(vox_size) == 1L && is.finite(vox_size) && vox_size > 0 &&
       is.vector(zmin) && (is.na(zmin) || is.finite(zmin)) &&
       data.table::getNumericRounding() == 0L) {
-    out <- voxels_cpp(lidR:::round_any(x, vox_size),
-                      lidR:::round_any(y, vox_size),
-                      lidR:::round_any(z, vox_size),
-                      vox_size, if (is.na(zmin)) NA_real_ else zmin,
-                      voxel_axis, voxel_histogram)
+    # The native kernel applies lidR:::round_any() and seq() rules to the voxel grid.
+    out <- voxels_cpp(x, y, z, vox_size, if (is.na(zmin)) NA_real_ else zmin,
+                      voxel_histogram)
     if (!identical(out, FALSE)) return(out)
   }
   metrics_voxels_legacy(x, y, z, vox_size, zmin)
 }
-
-# Generate one regular voxel axis with R's seq() rounding.
-voxel_axis <- function(from, to, vox_size) seq(from, to, by = vox_size)
 
 # Count occupied heights using the original right-closed R hist() bins.
 voxel_histogram <- function(z, breaks) graphics::hist(z, breaks, plot = FALSE)$counts

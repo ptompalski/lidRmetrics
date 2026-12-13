@@ -168,3 +168,11 @@ for native implementation results.
 
 The [performance summary](PERFORMANCE.md) brings the measured workloads and
 their comparison baselines together.
+
+## Real-tile benchmark
+
+`tile-benchmark.R` times one shortcut with `pixel_metrics()` on a local
+LAS/LAZ tile for one installed build and saves the raster. `tile-summary.R`
+pairs two builds, reports median times and speedups, and compares the rasters
+layer by layer. Pass `profile` as the eighth argument to record one `Rprof()`
+run. See the [Ontario transect results](TILES.md).

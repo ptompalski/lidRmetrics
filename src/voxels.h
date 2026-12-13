@@ -28,10 +28,14 @@ struct VerticalStructure {
     double cv;
 };
 
-// Filter already-rounded XYZ by Z and return unique cells sorted lexicographically.
+// Round XYZ to the voxel grid as lidR::round_any() does, keep rounded Z above
+// the cutoff and return unique cells sorted lexicographically.
 std::optional<std::vector<Voxel>> occupied_voxels(const double* x, const double* y,
                                                  const double* z, std::size_t size,
-                                                 double cutoff);
+                                                 double vox_size, double cutoff);
+
+// Reproduce R's seq(from, to, by = by) for finite doubles, or decline unsupported spans.
+std::optional<std::vector<double>> regular_axis(double from, double to, double by);
 
 // Count occupancy and adapted Lefsky classes using the union of regular axes and occupied cells.
 VoxelCounts count_voxels(const std::vector<Voxel>& occupied,

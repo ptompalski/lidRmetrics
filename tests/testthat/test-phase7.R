@@ -67,8 +67,8 @@ test_that("dense voxel fallback preserves the vertical profile", {
 test_that("native computations defer numerically unsafe cases to the caller", {
   expect_null(basic_cpp(c(1e308, 1e308), NA_real_))
   expect_null(native_metric_set(c(1, 5, 2^32), NA, 2, 2^32, 2, 0:2))
-  expect_identical(voxels_cpp(1:3, 1:3, 1:3, 1, NA_real_,
-                              function(...) c(0, 0), voxel_histogram), FALSE)
+  expect_identical(voxels_cpp(1:3, 1:3, 1:3, 1, NA_real_, voxel_histogram,
+                              function(...) c(0, 0)), FALSE)
   expect_null(rumple_indices_cpp(c(0, 1e20), c(0, 1), c(1, 2), 1))
 
   # Subtraction from the upper edge can round to a full grid span.

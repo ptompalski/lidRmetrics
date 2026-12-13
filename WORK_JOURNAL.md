@@ -298,3 +298,33 @@ Changed files
 ## 2026-12-13 — CI fixes commit
 
 - The user requested a local commit on `dev`. Reviewed the five pending files and verified the three changed test files against both tested source snapshots. Reused the previous commit's author identity for this invocation because Git has no configured identity. Hosted verification remains pending.
+
+## 2026-12-13 — Real-tile benchmark on Linux (Ontario transects)
+
+- Task: measure the speedup of the C++ build over the original R package on real ALS tiles, then find further optimization candidates. No package code changed.
+- Installed dependencies into the ignored `benchmarks/results/ontransects/lib-deps` with pak, the pinned `aa9f66f` into `lib-legacy` and `dev` at `23385c1` into `lib-cpp`. Ubuntu 26.04.1, Xeon Gold 5218, R 4.6.1, GCC 15.2.0, lidR 4.3.4.
+- Added `benchmarks/tile-benchmark.R`, `benchmarks/tile-summary.R` and `benchmarks/TILES.md`, and linked them from `benchmarks/README.md`. Ran all 18 shortcuts plus a `null` lidR overhead formula at 20 m on three 1 km² tiles with 1.2 M, 36.5 M and 64.8 M points. 79 of 81 jobs succeeded. Set 3 went from 222.6 to 8.8 s, 341.7 to 30.4 s and 397.7 to 42.6 s. Simple metrics are close to the lidR floor of 5.0–8.8 s on the dense tiles.
+- Parity: all 56 raster pairs matched names and dimensions, with a maximum absolute difference of 1.8e-12. The only missing-value differences were `n_return_4` from the approved echo2 correction.
+- Found that texture fails in both builds on the sparse tile with a GEOS degenerate-hull error from the lidR gap-filling path. This is pre-existing and needs a policy decision.
+- Profiling found these candidates, pending user approval:
+  1. The native set declines whenever L-moments declines (constant or near-zero heights), and then recomputes the whole set through the composed R path. This affected 43% of cells on tile B. Keep the native set and delegate only L-moments.
+  2. Voxels: move lidR rounding into C++, sort integer voxel keys instead of double tuples, and reproduce `seq()` without R callbacks.
+  3. Standalone HOME: sort contiguous (height, index) pairs as the shared path does.
+  4. Faster exact sorting in `metric_set_cpp`.
+  5. Texture gap filling in C++, which needs parity checks against lidR KNN-IDW and the GEOS buffer.
+  6. KDE density in C++, which needs a tolerance policy.
+  7. Lazy deparsing in the assertion helpers.
+  Rumple time is mostly Qhull; replacing it would change triangulation in cocircular cases.
+- Next: agree which candidates to implement. Each needs targeted parity tests and a paired rerun of this tile benchmark.
+
+## 2026-12-13 — Real-tile follow-up optimizations (candidates 1, 2, 3, 7)
+
+- Task: the user approved real-tile candidates 1–3 and 7 ("yes, agree, continue with options 1-3 and 7"). All are internal and must keep outputs identical.
+- L-moments: `set_result()` now writes NA placeholders when only L-moments decline and marks their position with a `lmoments_fallback` attribute. `fill_declined_lmoments()` in `R/metrics_sets.R` replaces them through `metrics_Lmoments_legacy()`, the same code the composed fallback reached.
+- Voxels: `occupied_voxels()` now applies lidR's rounding (`round(x / size) * size`, as in lidR `roundc`). It marks occupancy on a dense key grid when compact, otherwise sorts packed 64-bit keys, and falls back to the tuple sort for keys beyond 2^50. `regular_axis()` reproduces the double branch of `seq.default(by =)`, and unsupported spans return to the legacy path. `voxels_cpp()` takes an optional `axis` override that tests use to reach decline and `hist()` diagnostics. This departs from the Phase 8 choice to keep R rounding and sequences; recorded in PLAN.md.
+- Standalone HOME sorts (height, index) pairs. Assertions capture `lazyeval::expr_find()` and deparse only on error, which keeps the messages the same (checked through nested calls).
+- Tests: added L-moment decline sets and dense, tie, sparse, integer and wide-key voxel cases with an assertion-message test to `test-phase8.R`, and updated the two `voxels_cpp()` calls in `test-phase7.R` and `test-phase8.R`. Full `devtools::test()` passed with no failures or skips. `devtools::check(document = FALSE, manual = FALSE)` gave 0 errors, 0 warnings and 3 notes: top-level files, `:::` imports and the host's `-mno-omit-leaf-frame-pointer` flag. Reverted unrelated roxygen 8.1.1 churn in `DESCRIPTION` and `man/`.
+- Paired tile rerun of `lib-cpp` (`23385c1`) against `lib-opt` (working tree), three repeats, six concurrent jobs: all 21 rasters identical. Set 3: A 9.04→6.60 s, B 29.75→22.26 s, C 40.85→32.21 s. Voxels: 0.83→0.49, 11.43→6.63, 20.20→11.63 s. Sets 1–2 on A ran 2.2× faster. HOME gained about 0.3 s per tile only. Details in `benchmarks/TILES.md`.
+- Offline microbenchmark: a stable LSD radix sort makes the HOME kernel 2.4× faster (8.27→3.42 s on synthetic tile-C-sized cells) with identical results. This is candidate 4 and still needs approval.
+- Changed files: `R/metrics_sets.R`, `R/metrics_voxels.R`, `R/utils_assert.R`, `R/RcppExports.R`, `src/RcppExports.cpp`, `src/rcpp_interface.cpp`, `src/heights.h`, `src/voxels.cpp`, `src/voxels.h`, `tests/testthat/test-phase7.R`, `tests/testthat/test-phase8.R`, `benchmarks/TILES.md`, `PLAN.md`, `WORK_JOURNAL.md`. Nothing committed.
+- Next: decide on candidate 4 (exact radix sort for HOME and `metric_set_cpp`), then rerun hosted CI on Linux, Windows and macOS before committing.

@@ -173,8 +173,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // voxels_cpp
-SEXP voxels_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector z, double vox_size, double zmin, Rcpp::Function axis, Rcpp::Function histogram);
-RcppExport SEXP _lidRmetrics_voxels_cpp(SEXP xSEXP, SEXP ySEXP, SEXP zSEXP, SEXP vox_sizeSEXP, SEXP zminSEXP, SEXP axisSEXP, SEXP histogramSEXP) {
+SEXP voxels_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector z, double vox_size, double zmin, Rcpp::Function histogram, Rcpp::Nullable<Rcpp::Function> axis);
+RcppExport SEXP _lidRmetrics_voxels_cpp(SEXP xSEXP, SEXP ySEXP, SEXP zSEXP, SEXP vox_sizeSEXP, SEXP zminSEXP, SEXP histogramSEXP, SEXP axisSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
@@ -182,9 +182,9 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type z(zSEXP);
     Rcpp::traits::input_parameter< double >::type vox_size(vox_sizeSEXP);
     Rcpp::traits::input_parameter< double >::type zmin(zminSEXP);
-    Rcpp::traits::input_parameter< Rcpp::Function >::type axis(axisSEXP);
     Rcpp::traits::input_parameter< Rcpp::Function >::type histogram(histogramSEXP);
-    rcpp_result_gen = Rcpp::wrap(voxels_cpp(x, y, z, vox_size, zmin, axis, histogram));
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::Function> >::type axis(axisSEXP);
+    rcpp_result_gen = Rcpp::wrap(voxels_cpp(x, y, z, vox_size, zmin, histogram, axis));
     return rcpp_result_gen;
 END_RCPP
 }

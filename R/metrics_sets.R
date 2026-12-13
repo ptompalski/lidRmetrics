@@ -134,8 +134,26 @@ native_metric_set <- function(z, zmin, threshold, dz, interval_count, zintervals
                         named_height_thresholds(threshold), interval_count, dz,
                         c(-Inf, zintervals, Inf), interval_metric_names(zintervals),
                         seq, lad_breaks, returns, totals, keep, prepare_set3)
-  if (!is.null(out)) require_lmoments()
+  if (!is.null(out)) {
+    require_lmoments()
+    out <- fill_declined_lmoments(out, z, zmin, prepare_set3)
+  }
   out
+}
+
+# Replace L-moment placeholders when the native kernel declines near-degenerate heights.
+fill_declined_lmoments <- function(out, z, zmin, prepare_set3) {
+  metrics <- if (prepare_set3) out$metrics else out
+  start <- attr(metrics, "lmoments_fallback", exact = TRUE)
+  if (is.null(start)) return(out)
+  attr(metrics, "lmoments_fallback") <- NULL
+  metrics[start + 0:6] <- metrics_Lmoments_legacy(z, zmin)
+  if (prepare_set3) {
+    out$metrics <- metrics
+    out
+  } else {
+    metrics
+  }
 }
 
 #' @rdname metrics_sets

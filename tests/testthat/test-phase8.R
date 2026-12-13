@@ -70,6 +70,52 @@ test_that("native voxel histograms retain rounded endpoints and decimal grid coo
     }
   }
   # An unusable explicit axis is returned to the original histogram for diagnostics.
-  expect_error(voxels_cpp(0:4, 0:4, 0:4, 1, NA_real_, function(...) c(0, 1),
-                         voxel_histogram), "not counted")
+  expect_error(voxels_cpp(0:4, 0:4, 0:4, 1, NA_real_, voxel_histogram,
+                         function(...) c(0, 1)), "not counted")
+})
+
+test_that("sets keep native components when only L-moments decline", {
+  legacy <- legacy_metrics(test_path("fixtures", "legacy", "R"), correct_echo2 = TRUE)
+  rn <- c(1L, 1L, 2L, 1L, 2L, 1L, 1L)
+  nr <- c(1L, 2L, 2L, 2L, 2L, 1L, 1L)
+  x <- c(0, 0, 2, 2, 0, 2, 1)
+  y <- c(0, 0, 0, 0, 2, 2, 1)
+  i <- c(5, 1, 3, 8, 2, 4, 6)
+  for (z in list(rep(0, 7), c(rep(0, 6), 1e-6), rep(5, 7), c(0, 0, 0, 3, 3, 3, 3))) {
+    out <- native_metric_set(z, NA, c(2, 5), 1, 10, c(0, 0.15, 2, 5, 10, 20, 30))
+    expect_false(is.null(out))
+    expect_null(attr(out, "lmoments_fallback"))
+    expect_legacy(metrics_set1(z), legacy$metrics_set1(z))
+    expect_legacy(metrics_set1(z, zmin = 0), legacy$metrics_set1(z, zmin = 0))
+    expect_legacy(metrics_set2(z, rn, nr), legacy$metrics_set2(z, rn, nr))
+    expect_legacy(metrics_set3(x, y, z, i, rn, nr), legacy$metrics_set3(x, y, z, i, rn, nr))
+  }
+})
+
+test_that("native voxel rounding matches lidR on dense, sparse and wide key ranges", {
+  legacy <- legacy_metrics(test_path("fixtures", "legacy", "R"))
+  set.seed(9)
+  n <- 300
+  cases <- list(
+    dense = list(x = runif(n, -10, 10), y = runif(n, 100, 120), z = runif(n, -1, 25)),
+    ties = list(x = c(-1.5, -0.5, 0.5, 1.5, 2.5, 0.5), y = c(0.5, 0.5, -0.5, 2.5, 1.5, 0.5),
+                z = c(0.5, 1.5, 2.5, -0.5, 3.5, 2.5)),
+    sparse = list(x = c(0, 90, 45, 90, 3), y = c(0, 80, 10, 80, 70), z = c(0, 12, 3, 4, 12)),
+    integer = list(x = c(0L, 3L, 3L, 7L), y = c(1L, 1L, 4L, 2L), z = c(0L, 5L, 2L, 9L)),
+    wide = list(x = 2^52 + c(0, 2, 4, 6), y = c(0, 1, 2, 3), z = c(0, 1, 2, 3))
+  )
+  for (name in names(cases)) {
+    for (args in list(c(cases[[name]], list(vox_size = 1)),
+                      c(cases[[name]], list(vox_size = 0.3, zmin = 1)),
+                      c(cases[[name]], list(vox_size = 2.5)))) {
+      expect_legacy(do.call(metrics_voxels, args), do.call(legacy$metrics_voxels, args),
+                    paste(name, args$vox_size))
+    }
+  }
+})
+
+test_that("assertions name the caller's argument expression", {
+  expect_error(metrics_voxels(0, 0, 0, vox_size = "a"), "\"a\" is not a number.", fixed = TRUE)
+  size <- c(1, 2)
+  expect_error(metrics_voxels(0, 0, 0, vox_size = size), "size is not a number.", fixed = TRUE)
 })

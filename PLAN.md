@@ -399,6 +399,29 @@ The [standalone dumbbell chart](benchmarks/megaplot-processing-times.svg) covers
 metric and set against the original R package on the same Megaplot raster
 workload. [Benchmark methods](benchmarks/README.md#megaplot-processing-time-figure)
 
+#### Phase 8 follow-up — real-tile hotspots
+
+Profiling `pixel_metrics()` on three Ontario ALS tiles (1.2–64.8 M points)
+found remaining hotspots. The user approved candidates 1, 2, 3 and 7 from
+the [real-tile report](benchmarks/TILES.md). All outputs must stay identical.
+
+- [x] **L-moment decline.** Keep the native set when only L-moments decline
+  and fill those seven values through the existing `Lmoments` path, instead
+  of recomputing the whole set in R.
+- [x] **Voxel rounding and axes.** Apply `lidR:::round_any()` and `seq(by =)`
+  in C++ and replace the per-point tuple sort with dense occupancy or packed
+  keys. This replaces the Phase 8 choice to keep R rounding and sequences.
+  The real-tile profile showed them as a leading cost.
+- [x] **Standalone HOME order.** Sort contiguous (height, index) pairs.
+  Measured gain was small; exact radix sorting (candidate 4) is the next
+  option for HOME and the shared set sort.
+- [x] **Assertion messages.** Deparse argument expressions only on error.
+- [x] **Verify and benchmark.** Passed the full Linux test suite and a
+  paired tile rerun against `23385c1` with exact raster parity.
+
+Not approved yet: candidate 4 (exact radix sort), texture gap filling in
+C++, KDE in C++ and a Qhull replacement.
+
 ### Phase 9 — Future lasR integration (separate scope)
 - [ ] Review then-current lasR architecture and discuss approach with its maintainer; decide upstream native metric contribution vs external native registration API.
 - [ ] Reuse portable kernels, support multiple attributes/parameters/outputs and shared per-cell intermediate results; avoid calling R per pixel.
@@ -443,3 +466,8 @@ Acceptance: separate agreed scope, integration design and measured tests. At aud
 - Phase 8 integrated rumple scoring, faster default texture and voxel
   histogram counting. The paired Windows benchmarks used `aa55621`.
   Phase 9 covers direct native reuse in lasR as separate work.
+- After the real-tile benchmark, approved four output-preserving follow-ups:
+  set-level L-moment delegation, native voxel rounding and axes, standalone
+  HOME pair sorting and lazy assertion messages. On the 36.5 M-point tile,
+  set 3 fell from 29.7 to 22.3 s and voxels from 11.4 to 6.6 s. All rasters
+  matched the previous build exactly. [Real-tile report](benchmarks/TILES.md)

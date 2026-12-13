@@ -536,7 +536,7 @@ SEXP home_cpp(SEXP z, SEXP intensity, double zmin, SEXP order = R_NilValue) {
     return Rcpp::List::create(Rcpp::_["HOME"] = height);
 }
 
-// Return the one-based highest-point indices for lidR's rumple scorer.
+// Return the one-based highest-point indices in input order.
 // [[Rcpp::export(rng = false)]]
 SEXP rumple_indices_cpp(SEXP x, SEXP y, SEXP z, double pixel_size) {
     if (TYPEOF(x) != REALSXP || TYPEOF(y) != REALSXP || TYPEOF(z) != REALSXP ||
@@ -550,15 +550,27 @@ SEXP rumple_indices_cpp(SEXP x, SEXP y, SEXP z, double pixel_size) {
     return selected;
 }
 
-// Convert a complete native canopy to R grid dimensions and row-major heights.
+// Score the unmodified triangle mesh returned by geometry::delaunayn().
 // [[Rcpp::export(rng = false)]]
-SEXP texture_canopy_cpp(SEXP x, SEXP y, SEXP z, double pixel_size, double zmin) {
+double rumple_area_cpp(Rcpp::IntegerMatrix triangles, Rcpp::NumericMatrix xyz) {
+    if (triangles.ncol() != 3 || xyz.ncol() != 3 || xyz.nrow() < 3) {
+        Rcpp::stop("Expected three triangle index columns and at least three XYZ points.");
+    }
+    return lidrmetrics::rumple_area_ratio(triangles.begin(), triangles.nrow(),
+                                         xyz.begin(), xyz.nrow());
+}
+
+// Convert native canopy maxima to R coordinates and row-major heights.
+// [[Rcpp::export(rng = false)]]
+SEXP texture_canopy_cpp(SEXP x, SEXP y, SEXP z, double pixel_size, double zmin,
+                        bool allow_gaps = false) {
     if (TYPEOF(x) != REALSXP || TYPEOF(y) != REALSXP || TYPEOF(z) != REALSXP ||
         XLENGTH(x) != XLENGTH(z) || XLENGTH(y) != XLENGTH(z)) return R_NilValue;
-    const auto grid = lidrmetrics::complete_canopy(REAL(x), REAL(y), REAL(z), XLENGTH(z),
-                                                    pixel_size, cutoff(zmin));
+    const auto grid = lidrmetrics::canopy_maxima(REAL(x), REAL(y), REAL(z), XLENGTH(z),
+                                                  pixel_size, cutoff(zmin), allow_gaps);
     if (!grid) return R_NilValue;
     return Rcpp::List::create(Rcpp::_["rows"] = grid->rows, Rcpp::_["columns"] = grid->columns,
+                              Rcpp::_["xmin"] = grid->xmin, Rcpp::_["ymax"] = grid->ymax,
                               Rcpp::_["heights"] = Rcpp::wrap(grid->heights));
 }
 
@@ -579,7 +591,7 @@ SEXP texture_glcm_cpp(Rcpp::IntegerVector levels, int columns) {
         Rcpp::_["glcm_correlation"] = result->correlation);
 }
 
-// Summarize rounded sparse occupancy using R axis generation and histogram binning.
+// Summarize rounded sparse occupancy on the original R axes.
 // [[Rcpp::export(rng = false)]]
 SEXP voxels_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector z,
                 double vox_size, double zmin, Rcpp::Function axis, Rcpp::Function histogram) {
@@ -595,7 +607,9 @@ SEXP voxels_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVecto
     };
     const auto grid_x = grid_axis(&lidrmetrics::Voxel::x);
     const auto grid_y = grid_axis(&lidrmetrics::Voxel::y);
-    const auto grid_z = grid_axis(&lidrmetrics::Voxel::z);
+    const auto z_bounds = std::minmax_element(occupied->begin(), occupied->end(),
+        [](const auto& a, const auto& b) { return a.z < b.z; });
+    const auto grid_z = Rcpp::NumericVector(axis(z_bounds.first->z, z_bounds.second->z, vox_size));
     if (!strictly_increasing(grid_x) || !strictly_increasing(grid_y) ||
         !strictly_increasing(grid_z)) {
         return Rcpp::wrap(false);
@@ -608,12 +622,21 @@ SEXP voxels_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVecto
     double sd = NA_REAL;
     double cv = NA_REAL;
     if (n > 2 && grid_z.size() > 1) {
-        Rcpp::NumericVector heights(n);
-        std::transform(occupied->begin(), occupied->end(), heights.begin(),
-                       [](const auto& voxel) { return voxel.z; });
-        const Rcpp::IntegerVector bins = histogram(heights, grid_z);
-        const auto profile = lidrmetrics::vertical_structure(bins.begin(), grid_z.begin(),
-                                                            bins.size(), vox_size);
+        const auto bins = lidrmetrics::voxel_histogram(*occupied, grid_z.begin(), grid_z.size(),
+                                                      z_bounds.second->z - z_bounds.first->z);
+        const auto profile = [&] {
+            if (bins) {
+                return lidrmetrics::vertical_structure(bins->data(), grid_z.begin(),
+                                                       bins->size(), vox_size);
+            }
+            // Let R handle unusual bin boundaries and report its original diagnostics.
+            Rcpp::NumericVector heights(n);
+            std::transform(occupied->begin(), occupied->end(), heights.begin(),
+                           [](const auto& voxel) { return voxel.z; });
+            const Rcpp::IntegerVector counts = histogram(heights, grid_z);
+            return lidrmetrics::vertical_structure(counts.begin(), grid_z.begin(),
+                                                   counts.size(), vox_size);
+        }();
         rumple = profile.rumple;
         if (!std::isnan(profile.sd)) {
             sd = profile.sd;

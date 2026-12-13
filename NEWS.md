@@ -4,6 +4,10 @@
   metrics. The sets reuse shared calculations. Rumple and texture also use
   native paths for supported inputs and retain the lidR and ForestTools paths
   for other configurations.
+- Sped up rumple scoring on the existing Delaunay mesh, default texture on
+  supported grids with gaps, and the histogram of rounded voxel heights.
+  See the [Megaplot benchmark chart](benchmarks/megaplot-processing-times.svg)
+  for the measured runtimes of the original R and C++ implementations.
 - Fixed `metrics_echo2()` and its outputs in `metrics_set2()` and
   `metrics_set3()` to label counts by actual return number. If only first
   and third returns occur, the third-return count now appears under

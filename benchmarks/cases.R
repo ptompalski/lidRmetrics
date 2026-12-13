@@ -105,6 +105,20 @@ catalog_case <- function(points, directory, res, chunk_size, density, metric = "
 }
 
 make_cases <- function(mode, directory, reference, selected) {
+  if (mode == "megaplot") {
+    metrics <- c("basic", "percentiles", "percabove", "dispersion", "canopydensity",
+                 "Lmoments", "echo", "echo2", "interval", "lad", "kde", "HOME",
+                 "voxels", "rumple", "texture", "set1", "set2", "set3")
+    if (!is.null(selected)) {
+      metrics <- metrics[paste0("pixel-", metrics, "-megaplot") == selected]
+      if (!length(metrics)) stop("Unknown Megaplot case: ", selected)
+    }
+    megaplot <- read_benchmark_megaplot()
+    return(lapply(metrics, function(metric) {
+      pixel_case(metric, megaplot, 20, "lidR-Megaplot.laz", suffix = "-megaplot")
+    }))
+  }
+
   density <- 5
   vector_points <- benchmark_points(density, side = 20, seed = 8101L)
   pixel_points <- benchmark_points(density, side = 40, seed = 8102L)
@@ -199,8 +213,7 @@ make_cases <- function(mode, directory, reference, selected) {
                                        paste0("-res-", value))))
     }
     if (is.null(selected) || grepl("-megaplot($|-subcell-)", selected)) {
-      path <- system.file("extdata", "Megaplot.laz", package = "lidR", mustWork = TRUE)
-      megaplot <- lidR::readLAS(path)
+      megaplot <- read_benchmark_megaplot()
       cases <- c(cases, list(
         pixel_case("set1", megaplot, 20, "lidR-Megaplot.laz", suffix = "-megaplot"),
         pixel_case("set2", megaplot, 20, "lidR-Megaplot.laz", suffix = "-megaplot"),
@@ -218,4 +231,9 @@ make_cases <- function(mode, directory, reference, selected) {
     if (!length(cases)) stop("Unknown benchmark case for ", mode, " mode: ", selected)
   }
   cases
+}
+
+read_benchmark_megaplot <- function() {
+  path <- system.file("extdata", "Megaplot.laz", package = "lidR", mustWork = TRUE)
+  lidR::readLAS(path)
 }

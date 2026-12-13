@@ -135,9 +135,20 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rumple_area_cpp
+double rumple_area_cpp(Rcpp::IntegerMatrix triangles, Rcpp::NumericMatrix xyz);
+RcppExport SEXP _lidRmetrics_rumple_area_cpp(SEXP trianglesSEXP, SEXP xyzSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::IntegerMatrix >::type triangles(trianglesSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type xyz(xyzSEXP);
+    rcpp_result_gen = Rcpp::wrap(rumple_area_cpp(triangles, xyz));
+    return rcpp_result_gen;
+END_RCPP
+}
 // texture_canopy_cpp
-SEXP texture_canopy_cpp(SEXP x, SEXP y, SEXP z, double pixel_size, double zmin);
-RcppExport SEXP _lidRmetrics_texture_canopy_cpp(SEXP xSEXP, SEXP ySEXP, SEXP zSEXP, SEXP pixel_sizeSEXP, SEXP zminSEXP) {
+SEXP texture_canopy_cpp(SEXP x, SEXP y, SEXP z, double pixel_size, double zmin, bool allow_gaps);
+RcppExport SEXP _lidRmetrics_texture_canopy_cpp(SEXP xSEXP, SEXP ySEXP, SEXP zSEXP, SEXP pixel_sizeSEXP, SEXP zminSEXP, SEXP allow_gapsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
@@ -145,7 +156,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< SEXP >::type z(zSEXP);
     Rcpp::traits::input_parameter< double >::type pixel_size(pixel_sizeSEXP);
     Rcpp::traits::input_parameter< double >::type zmin(zminSEXP);
-    rcpp_result_gen = Rcpp::wrap(texture_canopy_cpp(x, y, z, pixel_size, zmin));
+    Rcpp::traits::input_parameter< bool >::type allow_gaps(allow_gapsSEXP);
+    rcpp_result_gen = Rcpp::wrap(texture_canopy_cpp(x, y, z, pixel_size, zmin, allow_gaps));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -187,7 +199,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_lidRmetrics_lad_cpp", (DL_FUNC) &_lidRmetrics_lad_cpp, 5},
     {"_lidRmetrics_home_cpp", (DL_FUNC) &_lidRmetrics_home_cpp, 4},
     {"_lidRmetrics_rumple_indices_cpp", (DL_FUNC) &_lidRmetrics_rumple_indices_cpp, 4},
-    {"_lidRmetrics_texture_canopy_cpp", (DL_FUNC) &_lidRmetrics_texture_canopy_cpp, 5},
+    {"_lidRmetrics_rumple_area_cpp", (DL_FUNC) &_lidRmetrics_rumple_area_cpp, 2},
+    {"_lidRmetrics_texture_canopy_cpp", (DL_FUNC) &_lidRmetrics_texture_canopy_cpp, 6},
     {"_lidRmetrics_texture_glcm_cpp", (DL_FUNC) &_lidRmetrics_texture_glcm_cpp, 2},
     {"_lidRmetrics_voxels_cpp", (DL_FUNC) &_lidRmetrics_voxels_cpp, 7},
     {NULL, NULL, 0}

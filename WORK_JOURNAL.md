@@ -210,3 +210,53 @@ Changed files
 ## 2026-12-13 — Phase 7 commit preparation
 
 - The user requested a local commit on `dev`. Reviewed the worktree and confirmed that the changes match the Phase 7 file list above. Git has no configured author, so the commit uses the existing repository author identity for this invocation. The preceding entry records verification and the remaining hosted CI and minimum-R checks.
+
+## 2026-12-13 — Public metric implementation audit
+
+- Reviewed all 18 public metric functions on `dev` at `aa55621`. Traced their normal calls and selected fallbacks with `trace()` in the Windows R 4.6.1 Phase 7 check installation. Used the seeded package test cloud and a fresh R process for texture.
+- Confirmed native calculations on ordinary supported inputs for basic, percentiles, percabove, L-moments, interval, HOME, echo and echo2. Canopy density, dispersion and LAD use native kernels with R-generated breaks. The voxel kernel calculates sparse occupancy, Lefsky classes and profile summaries while calling lidR rounding and R axis and histogram helpers. Named heights, matrix inputs, non-finite values, zero LAD extinction and nonzero data.table numeric rounding exercised several compatibility paths.
+- Sets 1 and 2 used the shared C++ binding. Set 3 additionally used native HOME and voxel code, native rumple point selection with lidR scoring, and the R KDE path using `stats::density()`. Texture used the legacy lidR and ForestTools path on the first call when GLCMTextures was unloaded. Subsequent supported calls used C++ throughout the canopy and GLCM calculations on a complete grid, or used lidR canopy generation and C++ GLCM on a gapped grid. The custom canopy call used lidR and ForestTools.
+
+## 2026-12-13 — Plan standard C++ calculation paths
+
+- Added Phase 8 in `PLAN.md` for the remaining standard calculations that call R or other packages. The phase starts with the measured rumple area prototype and covers texture initialization and interpolation, default KDE, and the remaining break and voxel helpers. It preserves the original reference behavior and custom R fallbacks.
+- Moved future lasR integration to Phase 9. Phase 8 calls for standalone C++17 verification without R callbacks and paired benchmarks against `aa55621`. Its first implementation task is to reproduce the rumple area prototype and integrate it with the existing triangle connectivity. This session updated `PLAN.md` and this journal. No implementation or benchmark runs were part of this planning change.
+
+## 2026-12-13 — Clarify the Phase 8 performance goal
+
+- The user clarified that existing R scripts must keep working with the same calls. Revised `PLAN.md` to prioritize measured end-to-end speedups through the public R API, preserve compatibility, and keep efficient R helpers and compiled dependencies where appropriate. Removed callback-free execution as a Phase 8 acceptance criterion. Direct native reuse remains separate in Phase 9. Updated this journal and checked the documentation diff.
+
+## 2026-12-13 — Phase 8 baseline and implementation start
+
+- Started on `dev` at `aa55621` with the existing Phase 8 edits to `PLAN.md` and this journal. Selected the isolated Phase 7 check installation for baseline timing and the pinned R fixtures for compatibility. Started the full baseline driver followed by the rumple area prototype.
+- Added a public rumple regression test for projected coordinates, a tied maximum and collinear Qhull diagnostics. Started integrating the prototype's area accumulation with the existing triangles. Inspection in a fresh process showed that loading lidRmetrics alone leaves the lidR raster default uninitialized and loading ForestTools alone does not load GLCMTextures. The next steps are to verify the scorer and test the default texture path with those namespaces initially unloaded.
+
+## 2026-12-13 — Phase 8 profiling and candidate
+
+- The `aa55621` full baseline suite passed all 72 reference comparisons. The existing `rumple-area.R` prototype had zero observed difference over 200 seeded meshes and both Megaplot comparisons. Raster medians were 348.09 to 298.80 ms at 1 m and 531.81 to 409.57 ms at 0.25 m. After the area change, 40,000-point fine-subcell Qhull and scoring stages measured 18.11 ms and 0.034 ms, respectively.
+- Added `benchmarks/phase8-profile.R`. The initially unloaded texture backend reached native GLCM in a separate R process. Targeted gapped-canopy tests matched lidR's rounded heights on all tested grids. The first rumple test detected a difference in the expression printed in a Qhull diagnostic. Restored lidR's expression so that the reported message matches.
+- Kept `stats::density()`, the R sequence helpers and lidR coordinate rounding after the stage profile. Reused the native histogram bin counter for voxel heights on the original rounded coordinates and R axes. Added portable kernel checks and started preparing the full Windows verification and final paired runs.
+
+## 2026-12-13 — Phase 8 completion
+
+- Completed Phase 8 on `dev` against timing baseline `aa55621`. Rumple keeps Qhull connectivity and now accumulates areas in C++. Supported texture calls reach the native backend in a fresh process and reuse lidR's interpolator on gapped grids. Native voxel histograms retain R-generated axes, lidR rounding and the R fallback for unsupported bins. Kept `stats::density()` and the existing break generation after profiling their costs.
+- `Rcpp::compileAttributes()`, roxygen Rd generation, `R CMD INSTALL --preclean --install-tests`, the targeted suites, the standalone C++17 kernel executable, `R CMD build` and `R CMD check --no-manual` passed. The final check reported 2,304 testthat passes and ran the examples and vignette with zero errors, zero warnings and two notes for the license file and lidR internal calls. The latter now includes the version-gated interpolator. All 20 pinned fixture hashes and all 39 Phase 7 R/C++ snapshot hashes matched their respective commits. Across 180 seeded comparisons per metric, rumple and voxels matched Phase 7 exactly and texture differed by at most `1.421085e-14`. Warnings and messages matched.
+- Both `benchmarks/benchmark.R full` runs passed all 72 pinned-reference cases. The maximum absolute difference was `3.526345882e-13` in both builds. Megaplot medians were 2.85 to 0.36 s for 1 m texture, 599 to 391 ms for 0.25 m rumple and 915 to 684 ms for fine-subcell set 3. The fine texture peak working set was 721.50 to 687.36 MiB. Catalog timing varied by workload. The warm and cold `phase8-profile.R` runs, paired full timings, isolated memory peaks and local paths are recorded in `benchmarks/PHASE8.md`.
+- Changed `DESCRIPTION`, `NEWS.md`, `PLAN.md`, `WORK_JOURNAL.md`, `R/RcppExports.R`, `R/metrics_rumple.R`, `R/metrics_texture.R`, `man/metrics_texture.Rd`, `src/RcppExports.cpp`, `src/rcpp_interface.cpp`, `src/rumple.cpp`, `src/rumple.h`, `src/texture.cpp`, `src/texture.h`, `src/voxels.cpp`, `src/voxels.h`, `benchmarks/README.md` and `benchmarks/PERFORMANCE.md`. Added `tests/testthat/test-phase8.R`, `benchmarks/PHASE8.md`, `benchmarks/phase8-kernels.cpp`, `benchmarks/phase8-profile.R`, `benchmarks/phase8-windows.csv`, `benchmarks/phase8-profile-windows.csv` and `benchmarks/phase8-isolated-windows.csv`.
+- Phase 8 is verified locally. Hosted checks for the current source and a compatible R 3.5.1 environment remain pending before release readiness. Phase 9 is separately scoped.
+
+## 2026-12-13 — Megaplot processing time figure
+
+- Measured all 15 individual metrics and three sets on the same 81,590-point Megaplot cloud using 20 m rasters and the default metric arguments. `Rscript --vanilla benchmarks/benchmark.R megaplot` ran each case seven times in the isolated original R and Phase 8 installations. All 36 preflights passed with a largest absolute difference of `1.774691505e-13` from the reference with the corresponding echo2 policy. Raw data and metadata are in `benchmarks/results/megaplot-136e447864067/` and `benchmarks/results/megaplot-285047907d98/`.
+- Created the paired figure with runtime medians and ratios on a log axis. Voxels fell from 6.31 s to 53.28 ms, HOME from 603.43 to 37.04 ms, set 3 from 8.23 s to 575.18 ms, and texture from 4.10 s to 373.34 ms. The `percabove` median rose slightly, from 27.99 to 28.47 ms. Kept the historical SVGs for reference.
+- Generated the figure with `benchmarks/plot-megaplot.R`, verified it also regenerates from the tracked CSV, inspected the rendered chart, and regenerated the README benchmarking section from `README.rmd`. The nine-case benchmark smoke run and `git diff --check` passed. The figure and methodology are now linked from `PLAN.md`.
+- Changed `README.rmd`, `README.md`, `PLAN.md`, `WORK_JOURNAL.md`, `benchmarks/README.md`, `benchmarks/benchmark.R` and `benchmarks/cases.R`. Added `benchmarks/plot-megaplot.R`, `benchmarks/megaplot-windows.csv` and `man/figures/megaplot-processing-times.svg`.
+
+## 2026-12-13 — Standalone ggplot dumbbell chart
+
+- Rebuilt the comparison as a horizontal ggplot2 dumbbell chart. The chart uses the timing column labels `Original R` and `C++ implementation`, and omits the subtitle and caption. Reused the 36 published timing summaries. Restored the earlier README benchmarking section in `README.md` and `README.rmd` and moved the generated figure from `man/figures/megaplot-processing-times.svg` to `benchmarks/megaplot-processing-times.svg`.
+- Ran `benchmarks/plot-megaplot.R` with the existing ggplot2 3.5.0 on R 4.3.3. Checked all 18 horizontal segments, the three numeric columns, the requested headers and the absent subtitle and caption in the built plot. Inspected the rendered preview. `git diff --check` passed. Updated `PLAN.md`, `WORK_JOURNAL.md`, `benchmarks/README.md` and `benchmarks/plot-megaplot.R`.
+
+## 2026-12-13 — Phase 8 commit preparation
+
+- Added the standalone Megaplot figure link to `NEWS.md` and verified that it resolves in the repository. The user requested a local commit. The pending changes on `dev` contain Phase 8, its verification, and the Megaplot benchmark and chart. Git has no configured author identity, so the commit uses the existing repository identity for this invocation.

@@ -8,8 +8,9 @@
 
 namespace lidrmetrics {
 
-std::optional<CanopyGrid> complete_canopy(const double* x, const double* y, const double* z,
-                                          std::size_t size, double resolution, double cutoff) {
+std::optional<CanopyGrid> canopy_maxima(const double* x, const double* y, const double* z,
+                                       std::size_t size, double resolution, double cutoff,
+                                       bool allow_gaps) {
     int exponent;
     // Restrict this path to binary resolutions that give an exact grid span.
     if (size < 4 || std::frexp(resolution, &exponent) != 0.5 ||
@@ -37,14 +38,16 @@ std::optional<CanopyGrid> complete_canopy(const double* x, const double* y, cons
 
     const auto horizontal = aligned_raster_axis(xmin, xmax, resolution);
     const auto vertical = aligned_raster_axis(ymin, ymax, resolution);
-    // Preserve the lidR path for degenerate layouts and grids that need interpolation.
+    // Cap dense storage for sparse plots whose bounding grid exceeds the input size.
+    const auto max_cells = allow_gaps ? std::max<std::size_t>(retained, 1000000) : retained;
     if (!horizontal || !vertical || horizontal->cells < 2 || vertical->cells < 2 ||
-        static_cast<std::size_t>(horizontal->cells) > retained / vertical->cells) {
+        static_cast<std::size_t>(horizontal->cells) > max_cells / vertical->cells) {
         return std::nullopt;
     }
 
     const auto cells = static_cast<std::size_t>(horizontal->cells) * vertical->cells;
-    CanopyGrid grid{vertical->cells, horizontal->cells, std::vector<double>(cells, -infinity)};
+    CanopyGrid grid{vertical->cells, horizontal->cells, horizontal->lower, vertical->upper,
+                    std::vector<double>(cells, -infinity)};
     std::size_t empty = cells;
     for (std::size_t i = 0; i < size; ++i) {
         if (z[i] <= cutoff) continue;
@@ -58,7 +61,7 @@ std::optional<CanopyGrid> complete_canopy(const double* x, const double* y, cons
         if (height == -infinity) --empty;
         height = std::max(height, z[i]);
     }
-    if (empty != 0) return std::nullopt;
+    if (empty != 0 && !allow_gaps) return std::nullopt;
     return grid;
 }
 

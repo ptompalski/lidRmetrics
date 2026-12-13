@@ -17,9 +17,10 @@
 #'   missing cells are set to zero before computing texture. With terra output
 #'   and default GLCM settings, the native path supports ForestTools 1.0.3 and
 #'   GLCMTextures 0.6.3. With lidR 4.3.3, fully occupied grids at supported
-#'   power-of-two resolutions can also use native canopy maxima. Grids with
-#'   gaps use lidR's default interpolation. Custom algorithms, GLCM options
-#'   and unsupported configurations use lidR and ForestTools implementations.
+#'   power-of-two resolutions can also use native canopy maxima. Eligible grids
+#'   with gaps reuse lidR's interpolation on the canopy cell centres. Custom
+#'   algorithms, GLCM options and unsupported configurations use lidR and
+#'   ForestTools implementations.
 #' @references Haralick, R. M., Shanmugam, K. and Dinstein, I. (1973).
 #'   Textural features for image classification.
 #'   \doi{10.1109/TSMC.1973.4309314}. See \code{\link[lidR]{rasterize_canopy}}
@@ -37,15 +38,26 @@ metrics_texture <- function(x, y, z, pixel_size, zmin=NA, chm_algorithm = NULL, 
   assert_all_are_positive(pixel_size)
 
   default_canopy <- is.null(chm_algorithm)
-  native <- default_canopy && length(substitute(list(...))) == 1L &&
+  default_glcm <- default_canopy && length(substitute(list(...))) == 1L
+  # Loading lidR initializes its raster default in a fresh R process.
+  version <- if (default_glcm) getNamespaceVersion("lidR")
+  native <- default_glcm &&
     identical(getOption("lidR.raster.default"), "terra")
   if (native && height_scalar(pixel_size) && (is.na(zmin) || height_scalar(zmin)) &&
       is.null(attributes(x)) && is.null(attributes(y)) && is.null(attributes(z)) &&
-      identical(as.character(getNamespaceVersion("lidR")), "4.3.3")) {
-    grid <- texture_canopy_cpp(x, y, z, pixel_size, if (is.na(zmin)) NA_real_ else zmin)
+      identical(as.character(version), "4.3.3")) {
+    # The lidR raster path emits interpolation progress in verbose/debug mode.
+    allow_gaps <- identical(getOption("lidR.verbose"), FALSE) &&
+      identical(getOption("lidR.debug"), FALSE)
+    grid <- texture_canopy_cpp(x, y, z, pixel_size, if (is.na(zmin)) NA_real_ else zmin,
+                               allow_gaps)
     if (!is.null(grid) && native_texture_backend()) {
-      result <- texture_from_heights(round(grid$heights, 3L), grid$columns)
-      if (!is.null(result)) return(result)
+      heights <- texture_canopy_heights(grid, x, y, z, pixel_size, zmin)
+      if (!is.null(heights)) {
+        heights[is.na(heights)] <- 0
+        result <- texture_from_heights(heights, grid$columns)
+        if (!is.null(result)) return(result)
+      }
     }
   }
 
@@ -80,8 +92,45 @@ metrics_texture <- function(x, y, z, pixel_size, zmin=NA, chm_algorithm = NULL, 
 native_texture_backend <- function() {
   (isNamespaceLoaded("ForestTools") || requireNamespace("ForestTools", quietly = TRUE)) &&
     identical(as.character(getNamespaceVersion("ForestTools")), "1.0.3") &&
-    isNamespaceLoaded("GLCMTextures") &&
+    (isNamespaceLoaded("GLCMTextures") || requireNamespace("GLCMTextures", quietly = TRUE)) &&
     identical(as.character(getNamespaceVersion("GLCMTextures")), "0.6.3")
+}
+
+# Reuse the p2r hull buffer and knnidw from lidR (Jean-Romain Roussel, GPL-3).
+# Work in raster order so lidR's spatial index sees the original order for ties.
+texture_canopy_heights <- function(grid, x, y, z, pixel_size, zmin) {
+  heights <- grid$heights
+  missing <- which(heights == -Inf)
+  if (!length(missing)) return(round(heights, 3L))
+
+  if (!is.na(zmin)) {
+    keep <- z > zmin
+    x <- x[keep]
+    y <- y[keep]
+  }
+  # lidR builds the hull from the original retained points before looking up cell centres.
+  # lidR builds the hull from the original retained points before looking up cell centres.
+  hull <- grDevices::chull(x, y)
+  if (length(hull) < 3L) return(NULL)
+  ring <- c(hull, hull[1L])
+  polygon <- sf::st_sfc(sf::st_polygon(list(cbind(x[ring], y[ring]))))
+  cell_x <- function(i) grid$xmin + ((i - 1L) %% grid$columns + 0.5) * pixel_size
+  cell_y <- function(i) grid$ymax - ((i - 1L) %/% grid$columns + 0.5) * pixel_size
+
+  where <- sf::st_sfc(sf::st_multipoint(cbind(cell_x(missing), cell_y(missing))))
+  where <- sf::st_coordinates(sf::st_intersection(where, sf::st_buffer(polygon, pixel_size)))
+  if (!nrow(where)) return(NULL)
+
+  occupied <- which(heights != -Inf)
+  points <- data.table::data.table(X = cell_x(occupied), Y = cell_y(occupied),
+                                   Z = heights[occupied])
+  coords <- data.frame(X = where[, "X"], Y = where[, "Y"])
+  cols <- floor((coords$X - grid$xmin) / pixel_size)
+  rows <- floor((grid$ymax - coords$Y) / pixel_size)
+  heights[missing] <- NA_real_
+  heights[rows * grid$columns + cols + 1] <-
+    lidR:::interpolate_knnidw(points, coords, k = 10, p = 2, rmax = 50)
+  round(heights, 3L)
 }
 
 # Quantize row-major CHM heights into 32 levels as ForestTools does.

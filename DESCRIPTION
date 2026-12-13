@@ -27,6 +27,7 @@ SystemRequirements: C++17
 Suggests:
     Lmoments,
     ForestTools (>= 0.2.5),
+    GLCMTextures,
     geometry,
     knitr,
     rmarkdown,

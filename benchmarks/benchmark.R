@@ -64,14 +64,14 @@ benchmark_one <- function(case, candidate, reference, repeats) {
 main <- function(args) {
   if (!length(args)) args <- "smoke"
   peak_only <- length(args) == 3L && identical(args[3L], "--peak-only")
-  if ((length(args) > 2L && !peak_only) || !args[1L] %in% c("smoke", "full")) {
-    stop("Usage: Rscript benchmarks/benchmark.R [smoke|full] [case] [--peak-only]")
+  if ((length(args) > 2L && !peak_only) || !args[1L] %in% c("smoke", "full", "megaplot")) {
+    stop("Usage: Rscript benchmarks/benchmark.R [smoke|full|megaplot] [case] [--peak-only]")
   }
   mode <- args[1L]
   selected <- if (length(args) >= 2L) args[2L]
-  repeats <- if (mode == "smoke") 3L else 5L
+  repeats <- switch(mode, smoke = 3L, full = 5L, megaplot = 7L)
   required <- c("lidRmetrics", "lidR", "bench", "geometry", "Lmoments", "terra", "future")
-  if (mode == "full") required <- c(required, "ForestTools")
+  if (mode != "smoke") required <- c(required, "ForestTools")
   missing <- required[!vapply(required, requireNamespace, logical(1), quietly = TRUE)]
   if (length(missing)) stop("Install benchmark requirements: ", paste(missing, collapse = ", "))
 

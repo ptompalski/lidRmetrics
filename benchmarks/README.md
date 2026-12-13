@@ -23,6 +23,9 @@ Rscript --vanilla benchmarks/benchmark.R full pixel-texture-megaplot --peak-only
 Rscript --vanilla benchmarks/rumple-profile.R
 Rscript --vanilla benchmarks/kde-profile.R
 Rscript --vanilla benchmarks/texture-profile.R
+Rscript --vanilla benchmarks/phase8-profile.R
+Rscript --vanilla benchmarks/phase8-profile.R dense
+Rscript --vanilla benchmarks/phase8-profile.R gapped
 ```
 
 Set `LIDRMETRICS_BENCH_REVISION` to the installed source commit and
@@ -70,10 +73,65 @@ and a C++17 toolchain to reproduce the benchmark-only area accumulator.
 It compares the area stage, vector calls and Megaplot rasters using the
 same triangulation. [Rumple area prototype](RUMPLE-AREA.md)
 
+For Phase 8, select `aa55621` or the candidate library before running
+`phase8-profile.R`. With no arguments it times warm rumple, texture, KDE,
+break and voxel stages and public calls. The `dense` and `gapped` modes
+time one texture call starting with only the lidRmetrics namespace loaded.
+Repeat those modes in fresh processes. Use the full benchmark and isolated
+peak cases for paired vector, raster and catalog measurements.
+[Phase 8 results](PHASE8.md)
+
 Synthetic inputs have fixed seeds, a ground layer and three vegetation
 layers. Smoke uses 5 points/m² and full varies one parameter at a time.
 Run names appear in the console and in `summary.csv`. The optional case
 argument runs one named workload in a fresh R process.
+
+## Megaplot processing time figure
+
+The [dumbbell chart](megaplot-processing-times.svg) compares
+the installed original R package at `aa9f66f957f99b4e938ff874e52936d79e6f3452`
+with the Phase 8 implementation on `dev` based on `aa55621`. It covers all
+15 individual metrics and three metric sets. Both runs used 81,590 points
+from the same preloaded `Megaplot.laz`, 20 m raster pixels and the default
+metric parameters, including 1 m voxels and rumple and texture subcells.
+Each point shows the median of seven warm calls to `lidR::pixel_metrics()`.
+Timing includes point grouping, metric calculation and raster output, and
+keeps trials with garbage collection.
+
+The paired runs used Windows 11 x64 build 26300, an Intel Core i5-13600K,
+R 4.6.1, GCC 14.3.0, lidR 4.3.3, Rcpp 1.1.2, terra 1.9-60, ForestTools
+1.0.3, GLCMTextures 0.6.3, geometry 0.5.2, data.table 1.18.6.1 and bench
+1.1.4. lidR and data.table each used one thread. `bench::mark()` recorded
+R allocations from a profiled call. The allocation column excludes native
+memory.
+
+The preflight verifies each installed build against the frozen original R
+code. Original echo2 timings use the historical return labels. Phase 8 uses
+the approved return-number correction in `metrics_echo2()`, `metrics_set2()`
+and `metrics_set3()`. The elapsed comparison records the behavior of each
+installed build. [Paired measurements, IQRs and allocations](megaplot-windows.csv)
+
+All 18 preflights passed for each build. The largest absolute difference
+from the corresponding reference was `1.774691505e-13`. The original and
+Phase 8 medians were 6.31 s and 53.28 ms for voxels, 4.10 s and 373.34 ms
+for texture, and 8.23 s and 575.18 ms for set 3. The median for `percabove`
+was 27.99 ms in the original build and 28.47 ms in Phase 8. The local raw
+trials and metadata are in `results/megaplot-136e447864067/` and
+`results/megaplot-285047907d98/`.
+
+Run each benchmark with the corresponding installed library on `R_LIBS`.
+Set `LIDRMETRICS_BENCH_REVISION` to the original commit or the Phase 8
+revision and `LIDRMETRICS_BENCH_ECHO2` to `legacy` or `return-number`,
+respectively. Then run the plotter with the two output summaries.
+
+```sh
+Rscript --vanilla benchmarks/benchmark.R megaplot
+Rscript --vanilla benchmarks/plot-megaplot.R path/to/original/summary.csv path/to/phase8/summary.csv
+```
+
+Run `Rscript --vanilla benchmarks/plot-megaplot.R` with ggplot2 installed to
+regenerate the standalone SVG from the tracked data. The figure was rendered
+with ggplot2 3.5.0 on R 4.3.3.
 
 ## Results and interpretation
 
@@ -89,7 +147,7 @@ argument runs one named workload in a fresh R process.
   exact even when stored as raster doubles. The driver aborts before timing a
   case that fails parity. Both implementations use the same installed
   dependencies, so preserve their versions when comparing results over time.
-- Smoke times three repetitions and full times five. The driver warms up
+- Smoke times three repetitions, full times five and Megaplot times seven. The driver warms up
   both paths during preflight. It keeps trials that include garbage collection.
   Use the elapsed IQR and trial data when interpreting noisy cases.
 - `bench::mark()` reports bytes allocated by R during one profiled

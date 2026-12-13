@@ -1,6 +1,6 @@
 # lidRmetrics — native C++ / Rcpp refactoring plan
 
-Phase 6 is complete on `dev` with local Windows verification. See the [Phase 6 benchmarks](benchmarks/PHASE6.md), [Phase 5B benchmarks](benchmarks/PHASE5B.md), [Phase 5A benchmarks](benchmarks/PHASE5A.md), [Phase 4 benchmarks](benchmarks/PHASE4.md), [Phase 3 benchmarks](benchmarks/PHASE3.md), [Phase 2 benchmarks](benchmarks/PHASE2.md), [Phase 1 benchmarks](benchmarks/PHASE1.md) and [Phase 0 baseline](benchmarks/BASELINE.md).
+Phase 8 is complete with local Windows verification. The [Phase 8 report](benchmarks/PHASE8.md) records the paired R benchmarks and the [Phase 7 report](benchmarks/PHASE7.md) records the coverage and documentation audit. See the [performance summary](benchmarks/PERFORMANCE.md) for results across phases.
 Baseline: main at aa9f66f957f99b4e938ff874e52936d79e6f3452 (lidRmetrics 0.1.5).
 Development branch: dev. Candidate release: 0.2.0 (subject to compatibility decisions).
 Read AGENTS.md and WORK_JOURNAL.md before starting. Work phase by phase; keep main stable.
@@ -255,8 +255,8 @@ reported zero errors and warnings and four existing notes.
 
 The prototype lives in `benchmarks/` and matched the Phase 5A scores.
 Megaplot medians fell from 350 to 270 ms at 1 m and 499 to 336 ms at
-0.25 m, using the same Qhull triangulation in both paths. Review
-integration as a separate step. [Prototype results](benchmarks/RUMPLE-AREA.md)
+0.25 m, using the same Qhull triangulation in both paths. Integration is
+the first implementation task in Phase 8. [Prototype results](benchmarks/RUMPLE-AREA.md)
 
 #### Phase 5B — Integrate the remaining set 3 components
 
@@ -342,7 +342,54 @@ Hosted checks for the Phase 7 worktree and a check at the declared R 3.5.1
 minimum remain pending. The [performance summary](benchmarks/PERFORMANCE.md)
 collects the measured results. The Phase 7 smoke run passed all nine cases.
 
-### Phase 8 — Future lasR integration (separate scope)
+### Phase 8 — Optimize the existing R workflow
+
+Speed up existing lidRmetrics calls from R. Users keep their current
+scripts, including individual metric calls, metric sets, formula shortcuts
+and custom `lidR` workflows. Preserve function names, argument order and
+defaults, scientific definitions, output names and types, and compatibility
+behavior. Keep custom algorithms and supported package options working.
+
+Choose internal changes based on end-to-end performance. Use C++ where it
+delivers a measurable gain and keep efficient R or compiled dependency
+code where it preserves behavior at low cost. Use Phase 7 commit `aa55621`
+as the timing baseline and the pinned R source as the compatibility
+reference, with the approved echo2 label correction.
+
+- [x] **Inventory and profile.** Measured individual stages and end-to-end R calls on vectors, `pixel_metrics()` and metric sets, including cold and warm texture calls, dense and gapped grids, and coarse and fine cells. Canopy generation and rumple scoring offered the largest measured gains. [Phase 8 results](benchmarks/PHASE8.md)
+- [x] **Rumple scoring.** Reproduced the area benchmark and integrated the C++ accumulator with the existing Qhull triangles. Verified ties, projected offsets, degenerate meshes and the legacy set 3 cutoff. Qhull remained dominant at fine subcells. Retained the existing triangulation to preserve its connectivity and diagnostics. [Phase 8 results](benchmarks/PHASE8.md)
+- [x] **Texture canopy generation.** Enabled the eligible default path in a fresh R session. Used native maxima and reused the lidR interpolator for eligible gapped grids, avoiding intermediate rasters. Verified alignment, interpolation ties and distance limits, height rounding, missing cells and GLCM outputs. Kept lidR and ForestTools dispatch for custom or unsupported cases. [Phase 8 results](benchmarks/PHASE8.md)
+- [x] **Default KDE.** Profiled `stats::density()` and peak reporting in standalone workloads and measured the complete set 3 call on the same inputs. Kept the estimator and its options. It already uses compiled binning and FFT, and the peak scan was small compared with the complete call. [Phase 8 results](benchmarks/PHASE8.md)
+- [x] **Breaks, rounding and histograms.** Measured callbacks for canopy density, dispersion, LAD and voxels. Reused the native bin counter for the voxel profile and kept the existing R sequences and lidR rounding. Verified non-binary spacing, large projected offsets, half-step ties, histogram fuzz and the legacy sparse-grid union.
+- [x] **Verify and benchmark.** Passed the full Windows suite, examples, vignette and standalone C++17 checks. Both builds passed 72 pinned-reference vector, raster and catalog comparisons. Recorded elapsed time, variability, R allocations and isolated peak working set. [Phase 8 results](benchmarks/PHASE8.md)
+
+Acceptance requires unchanged R usage and reference parity, tested
+fallbacks, and reproducible end-to-end gains for the targeted workloads.
+Native reuse and any additional work needed to run without R callbacks
+belong to the separate lasR integration phase.
+
+The reproduced triangle-area experiment
+matched all 200 seeded meshes and both Megaplot rasters. Qhull remains the
+dominant rumple stage at 0.25 m. A fresh-session trace confirmed that default
+texture now reaches native GLCM. Gap filling reuses lidR's buffered hull and
+KNN-IDW on the original grid centres. Keep `stats::density()` for KDE. Its
+binning and FFT are already compiled, and peak scanning accounted for about
+14–24 microseconds on the fine-subcell profiling cases. Keep R's break
+sequences and lidR's rounding. The candidate uses the shared histogram
+kernel for voxel heights on the original grid axes, with R diagnostics for
+unsupported bins. Both builds passed all 72 vector, raster and catalog
+comparisons. At 1 m, Megaplot texture fell from 2.85 to 0.36 s. At 0.25 m,
+Megaplot rumple fell from 599 to 391 ms and texture peak working set fell
+from 721.50 to 687.36 MiB. Windows `R CMD check --no-manual` passed 2,304
+expectations with zero errors, zero warnings and two notes. Hosted checks
+for this source and verification at the declared minimum R remain pending.
+[Phase 8 results](benchmarks/PHASE8.md)
+
+The [standalone dumbbell chart](benchmarks/megaplot-processing-times.svg) covers every public
+metric and set against the original R package on the same Megaplot raster
+workload. [Benchmark methods](benchmarks/README.md#megaplot-processing-time-figure)
+
+### Phase 9 — Future lasR integration (separate scope)
 - [ ] Review then-current lasR architecture and discuss approach with its maintainer; decide upstream native metric contribution vs external native registration API.
 - [ ] Reuse portable kernels, support multiple attributes/parameters/outputs and shared per-cell intermediate results; avoid calling R per pixel.
 - [ ] Assess streaming accumulators for moments, fixed counts/histograms, sparse voxels; exact order statistics generally need retained height values or exact distributions. Native batch processing is distinct from streaming.
@@ -381,3 +428,6 @@ Acceptance: separate agreed scope, integration design and measured tests. At aud
   and the ForestTools fallback. Phase 7 targets 100% R and C++ line coverage
   and consistent function documentation with examples and references. It
   also covers hosted cross-platform CI and minimum-R testing.
+- Phase 8 integrated rumple scoring, faster default texture and voxel
+  histogram counting. The paired Windows benchmarks used `aa55621`.
+  Phase 9 covers direct native reuse in lasR as separate work.

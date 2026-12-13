@@ -16,6 +16,9 @@ the candidate with that phase's baseline. The baselines differ across phases.
 | 40,000-point default texture with 1 m cells | 26.48 ms | 0.49 ms | [Phase 6 versus Phase 5B](PHASE6.md) |
 | Megaplot texture with 1 m CHM cells | 3.72 s | 2.55 s | [Phase 6 versus Phase 5B](PHASE6.md) |
 | Megaplot texture with 0.25 m CHM cells | 5.71 s | 4.79 s | [Phase 6 versus Phase 5B](PHASE6.md) |
+| Megaplot texture with 1 m CHM cells | 2.85 s | 0.36 s | [Phase 8 versus Phase 7](PHASE8.md) |
+| Megaplot rumple with 0.25 m subcells | 599 ms | 391 ms | [Phase 8 versus Phase 7](PHASE8.md) |
+| Megaplot set 3 with 0.25 m subcells | 915 ms | 684 ms | [Phase 8 versus Phase 7](PHASE8.md) |
 
 The [Phase 0 report](BASELINE.md) describes the original R reference.
 [Phase 4](PHASE4.md) compares integrated sets and catalog workloads against

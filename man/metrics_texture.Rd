@@ -45,9 +45,10 @@ Canopy heights are rounded to three decimal places and remaining
   missing cells are set to zero before computing texture. With terra output
   and default GLCM settings, the native path supports ForestTools 1.0.3 and
   GLCMTextures 0.6.3. With lidR 4.3.3, fully occupied grids at supported
-  power-of-two resolutions can also use native canopy maxima. Grids with
-  gaps use lidR's default interpolation. Custom algorithms, GLCM options
-  and unsupported configurations use lidR and ForestTools implementations.
+  power-of-two resolutions can also use native canopy maxima. Eligible grids
+  with gaps reuse lidR's interpolation on the canopy cell centres. Custom
+  algorithms, GLCM options and unsupported configurations use lidR and
+  ForestTools implementations.
 }
 \examples{
 if (requireNamespace("ForestTools", quietly = TRUE)) {

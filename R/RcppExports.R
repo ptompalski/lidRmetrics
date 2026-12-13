@@ -37,8 +37,12 @@ rumple_indices_cpp <- function(x, y, z, pixel_size) {
     .Call(`_lidRmetrics_rumple_indices_cpp`, x, y, z, pixel_size)
 }
 
-texture_canopy_cpp <- function(x, y, z, pixel_size, zmin) {
-    .Call(`_lidRmetrics_texture_canopy_cpp`, x, y, z, pixel_size, zmin)
+rumple_area_cpp <- function(triangles, xyz) {
+    .Call(`_lidRmetrics_rumple_area_cpp`, triangles, xyz)
+}
+
+texture_canopy_cpp <- function(x, y, z, pixel_size, zmin, allow_gaps = FALSE) {
+    .Call(`_lidRmetrics_texture_canopy_cpp`, x, y, z, pixel_size, zmin, allow_gaps)
 }
 
 texture_glcm_cpp <- function(levels, columns) {

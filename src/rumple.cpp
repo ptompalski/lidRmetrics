@@ -4,9 +4,44 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <stdexcept>
 #include <unordered_map>
 
 namespace lidrmetrics {
+
+double rumple_area_ratio(const int* triangles, std::size_t count,
+                         const double* xyz, int points) {
+    if (count == 0) return std::numeric_limits<double>::quiet_NaN();
+
+    // Cross-product areas from lidR's C_tinfo() (Jean-Romain Roussel, GPL-3).
+    const double* x = xyz;
+    const double* y = x + points;
+    const double* z = y + points;
+    const int* first = triangles;
+    const int* second = first + count;
+    const int* third = second + count;
+    long double area = 0;
+    long double projected = 0;
+
+    for (std::size_t i = 0; i < count; ++i) {
+        int a = first[i], b = second[i], c = third[i];
+        if (a < 1 || a > points || b < 1 || b > points || c < 1 || c > points) {
+            throw std::out_of_range("Triangle vertex index lies outside the coordinate matrix.");
+        }
+        --a;
+        --b;
+        --c;
+        const double ux = x[a] - x[b], uy = y[a] - y[b], uz = z[a] - z[b];
+        const double vx = x[a] - x[c], vy = y[a] - y[c], vz = z[a] - z[c];
+        const double nx = uy * vz - uz * vy;
+        const double ny = uz * vx - ux * vz;
+        const double nz = ux * vy - uy * vx;
+        area += 0.5 * std::sqrt(nx * nx + ny * ny + nz * nz);
+        projected += 0.5 * std::abs(nz);
+    }
+    // Match R's sum() by casting each triangle-ordered sum before division.
+    return static_cast<double>(area) / static_cast<double>(projected);
+}
 
 std::optional<std::vector<int>> rumple_indices(const double* x, const double* y,
                                                const double* z, std::size_t size,

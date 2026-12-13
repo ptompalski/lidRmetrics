@@ -10,13 +10,15 @@ namespace lidrmetrics {
 struct CanopyGrid {
     int rows;
     int columns;
+    double xmin;
+    double ymax;
     std::vector<double> heights;
 };
 
-// Return row-major cell maxima for a complete lidR p2r grid after the height cutoff.
-// Defer unsupported layouts and empty cells to lidR rasterization and interpolation.
-std::optional<CanopyGrid> complete_canopy(const double* x, const double* y, const double* z,
-                                          std::size_t size, double resolution, double cutoff);
+// Produce row-major lidR p2r cell maxima, with -infinity marking empty cells.
+std::optional<CanopyGrid> canopy_maxima(const double* x, const double* y, const double* z,
+                                       std::size_t size, double resolution, double cutoff,
+                                       bool allow_gaps);
 
 struct Texture {
     double contrast = 0;

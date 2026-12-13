@@ -1,4 +1,5 @@
 #include "voxels.h"
+#include "vertical_profile.h"
 
 #include <algorithm>
 #include <cmath>
@@ -75,11 +76,23 @@ VoxelCounts count_voxels(const std::vector<Voxel>& occupied,
     return counts;
 }
 
+std::optional<std::vector<int>> voxel_histogram(const std::vector<Voxel>& occupied,
+    const double* breaks, std::size_t size, double height_range) {
+    if (occupied.size() > std::numeric_limits<int>::max()) return std::nullopt;
+    const auto edges = histogram_breaks(breaks, size, height_range, true, true);
+    if (!edges) return std::nullopt;
+    HeightBins bins(edges->data(), edges->size(), true, true);
+    for (const auto& voxel : occupied) {
+        if (!bins.add(voxel.z)) return std::nullopt;
+    }
+    return std::vector<int>(bins.counts().begin(), bins.counts().end());
+}
+
 VerticalStructure vertical_structure(const int* counts, const double* breaks,
                                      std::size_t bins, double vox_size) {
     const auto bounds = std::minmax_element(counts, counts + bins);
-    const int lowest = *bounds.first;
-    const int span = *bounds.second - lowest;
+    const auto lowest = *bounds.first;
+    const auto span = *bounds.second - lowest;
     const double nan = std::numeric_limits<double>::quiet_NaN();
     if (span == 0) return {nan, nan, nan};
 

@@ -34,11 +34,14 @@ metrics_rumple <- function(x, y, z, pixel_size, zmin=NA) {
 
   # Older lidR versions retain their own highest() and raster layout behavior.
   if (height_scalar(pixel_size) &&
-      is.null(attributes(x)) && is.null(attributes(y)) && is.null(attributes(z)) &&
-      utils::compareVersion(getNamespaceVersion("lidR"), "4.3.3") >= 0L) {
-    selected <- rumple_indices_cpp(x, y, z, pixel_size)
-    if (!is.null(selected)) {
-      return(list(rumple = lidR::rumple_index(x[selected], y[selected], z[selected])))
+      is.null(attributes(x)) && is.null(attributes(y)) && is.null(attributes(z))) {
+    version <- getNamespaceVersion("lidR")
+    native_score <- identical(as.character(version), "4.3.3")
+    if (native_score || utils::compareVersion(version, "4.3.3") >= 0L) {
+      selected <- rumple_indices_cpp(x, y, z, pixel_size)
+      if (!is.null(selected)) {
+        return(list(rumple = rumple_score(x[selected], y[selected], z[selected], native_score)))
+      }
     }
   }
 
@@ -48,6 +51,23 @@ metrics_rumple <- function(x, y, z, pixel_size, zmin=NA) {
   list(rumple = lidR::rumple_index(x = top$X, y = top$Y, z = top$Z))
 }
 
+# Use lidR's tested Qhull settings and preserve its error reporting.
+rumple_score <- function(x, y, z, native) {
+  if (!native || !requireNamespace("geometry", quietly = TRUE)) {
+    return(lidR::rumple_index(x, y, z))
+  }
+  if (length(x) <= 3L) return(NA_real_)
+
+  X <- cbind(x, y, z)
+  tryCatch({
+    triangles <- suppressMessages(geometry::delaunayn(X[, 1:2], options = "QbB"))
+    rumple_area_cpp(triangles, X)
+  }, error = function(e) {
+    message(paste0(e, "\n'rumple_index' returned NA."))
+    if (getOption("lidR.debug")) dput(X[, 1:2])
+    NA_real_
+  })
+}
 
 #' @rdname metrics_rumple
 #' @export

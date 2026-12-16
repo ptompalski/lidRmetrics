@@ -1,6 +1,6 @@
 # Plan — additional forest structural complexity metrics
 
-Status: **box dimension and optional ENL in development**. The owner approved explicit box sizes and a default suited to ALS on 2026-12-15, then requested that ENL reuse the occupied grid in the voxel metric. The other candidates remain deferred.
+Status: **box dimension, multiscale occupied-box counts and optional ENL in development**. The owner approved an ALS default for box sizes, asked to reuse the occupied grid for ENL and approved exposing per-scale counts from box dimension.
 Primary plan: [PLAN.md](PLAN.md). Existing metric sets and default voxel semantics are outside this scope. Direct lasR integration is a separate future decision.
 
 ## 1. Motivation
@@ -15,9 +15,9 @@ Crown cross-sectional profiles, crown volume and surface area may be useful at i
 
 | Priority | Metric | Proposed function | Effort | Status |
 |---|---|---|---|---|
-| 1 | Box-counting dimension | metrics_boxdim() | Low–medium | First candidate |
+| 1 | Box-counting dimension | metrics_boxdim() | Low–medium | Implemented |
 | 2 | Effective number of layers (ENL) | metrics_voxels(..., enl = TRUE) | Low | Optional ENL2 output |
-| 3 | Multiscale voxel occupancy | metrics_voxels_multiscale() (name provisional) | Low | Reuse box counts |
+| 3 | Multiscale voxel occupancy | metrics_boxdim(..., counts = TRUE) | Low | Optional per-scale counts |
 | 4 | Lacunarity | metrics_lacunarity() | Medium–high | Next candidate |
 | 5 | Height Gini coefficient | metrics_gini() | Low | Evaluate |
 | 6 | Normalized rumple | TBD | Low once definition selected | Evaluate |
@@ -64,7 +64,7 @@ lidR::pixel_metrics(las, ~metrics_boxdim(X, Y, Z, zmin = 2), res = 20)
 
 Fit every supplied size with a common origin in metres. For the initial area-based default, a Megaplot trial compared 0.5–16, 1–16, 2–16 and 1–8 m at dyadic scales in 20 and 40 m cells. Nearly every retained return occupied its own 0.5 m box at full density. Of the four ranges, 2–16 m had the smallest median slope change in both 20 and 40 m cells after 50% thinning. Density effects remained substantial. This one-cloud result supports a starting default and warrants broader sensitivity testing. Adaptive bounding-cube scales remain a possible extension for trees.
 
-The named scalar list contains `Db`, `Db_r2`, `Db_rmse`, `Db_nscales` and `Db_intercept`. The intercept uses the physical edge length in metres. RMSE divides the sum of squared log-count residuals by the number of fitted scales. Require at least three distinct sizes. An empty or all-filtered cloud returns zero fitted scales and `NA` fit statistics. Constant counts give a zero slope and RMSE and undefined R-squared. A separate helper for per-scale counts remains a possible extension.
+The named scalar list contains `Db`, `Db_r2`, `Db_rmse`, `Db_nscales` and `Db_intercept`. The intercept uses the physical edge length in metres. RMSE divides the sum of squared log-count residuals by the number of fitted scales. Require at least three distinct sizes. An empty or all-filtered cloud returns zero fitted scales and `NA` fit statistics. Constant counts give a zero slope and RMSE and undefined R-squared. Section 5 describes the optional per-scale count outputs.
 
 ### Implementation
 
@@ -92,7 +92,9 @@ The first implementation adds `ENL2` to `metrics_voxels()` when `enl = TRUE`. Ea
 
 ## 5. Multiscale occupancy
 
-Report occupied voxel counts and optionally occupancy fractions for a fixed set of scales. Counts can be reused from Db and reveal scale-specific behaviour hidden by a single slope. Fractions need a well-defined total voxel domain: fixed plot footprint and height extent versus a per-cloud bounding volume or canopy-conditioned denominator. These are not interchangeable. Decide whether to add a separate function or optional counts to metrics_boxdim(); avoid duplicated outputs and computation. Include occupancy curves, scale metadata and fixed names. Validate analytic counts against a dense small-grid reference and existing metrics_voxels() only under matching definitions.
+Set `counts = TRUE` in `metrics_boxdim()` to append one occupied-box count per distinct size in ascending order. The output names encode the edge length in metres, for example `Nbox_2m` and `Nbox_2.5m`. These are the counts used in the fit, with the same grid, origin and height filter. An empty or all-filtered cloud has zero occupied boxes at every size. Use a dense synthetic grid and independent floor-based grouping to verify counts.
+
+Occupancy fractions remain a possible extension. They require an agreed denominator, such as a fixed plot footprint and height extent, a per-cloud bounding volume or a canopy-conditioned volume.
 
 ## 6. Lacunarity
 
@@ -135,7 +137,7 @@ Separate computational correctness from sensitivity and ecological validity.
 - [ ] Verify primary methods, reference implementations and licence/attribution; settle APIs, definitions and edge-case conventions.
 - [x] Implement box dimension reference, synthetic tests, exact C++ kernel and R wrapper/shortcut; compare with rTwig where compatible.
 - [x] Implement inverse-Simpson ENL with explicit occupancy and layer definitions, hand-computed tests and lidR integration.
-- [ ] Assess multiscale occupancy outputs and share intermediates without changing legacy voxel metrics.
+- [x] Expose optional multiscale occupied-box counts from the existing fit and verify them against synthetic grids and lidR pixel metrics.
 - [ ] Run ALS sensitivity and benchmark experiments for these initial metrics; document results and review defaults with owner.
 - [ ] Implement lacunarity reference and validated optimized kernel; compare with lacunr; evaluate memory and boundary effects.
 - [ ] Review height Gini, normalized rumple and canopy entropy methods; prioritize on evidence. Crown metrics and SSCI remain optional.
@@ -167,3 +169,5 @@ DOIs/links below were checked when preparing this plan. These are starting refer
 2026-12-16: owner requested integrating ENL into the voxel metric to avoid repeated voxelization. The first ALS adaptation uses the grid and cutoff of `metrics_voxels()` and exposes order 2 as an opt-in output.
 
 2026-12-16: simplified the opt-in to `enl = TRUE`. Each horizontal voxel row is one ENL layer, with thickness set by `vox_size`.
+
+2026-12-16: approved returning multiscale occupied-box counts from `metrics_boxdim(..., counts = TRUE)` using the counts already computed for the fit. Each requested scale gets a scalar output for use in lidR formulas.

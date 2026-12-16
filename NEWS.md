@@ -2,7 +2,8 @@
 
 - Added `metrics_boxdim()` and `.metrics_boxdim` for 3D box-counting dimension.
   The default cube sizes for area-based ALS are 2, 4, 8 and 16 m. Custom sizes,
-  a shared grid origin and a height cutoff are supported.
+  a shared grid origin and a height cutoff are supported. Set `counts = TRUE`
+  to include the occupied cube count at each size, such as `Nbox_2m`.
 
 - Added optional effective number of layers (`ENL2`) to `metrics_voxels()`.
   Set `enl = TRUE` to use horizontal voxel rows as layers of thickness `vox_size`.

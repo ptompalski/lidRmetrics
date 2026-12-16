@@ -15,7 +15,8 @@ metrics_boxdim(
   z,
   box_sizes = c(2, 4, 8, 16),
   zmin = NA,
-  origin = c(0, 0, 0)
+  origin = c(0, 0, 0),
+  counts = FALSE
 )
 
 .metrics_boxdim
@@ -34,6 +35,9 @@ are retained. The default, \code{NA}, keeps all points.}
 
 \item{origin}{Numeric XYZ coordinates of the shared grid origin, in metres.
 The default is \code{c(0, 0, 0)}.}
+
+\item{counts}{Logical. Set to \code{TRUE} to include the occupied cube count
+at each box size.}
 }
 \value{
 A named list with the dimensionless slope (\code{Db}), R-squared
@@ -42,6 +46,10 @@ A named list with the dimensionless slope (\code{Db}), R-squared
   scales (\code{Db_nscales}), and intercept (\code{Db_intercept}). An empty
   selection has zero fitted scales and \code{NA} fit statistics. Constant
   counts give a zero slope, zero RMSE and \code{NA} R-squared.
+  With \code{counts = TRUE}, one numeric count per size is appended in order
+  of increasing size. Names encode the edge length in metres, such as
+  \code{Nbox_2m} or \code{Nbox_2.5m}. An empty selection has zero occupied
+  cubes at every size.
 }
 \description{
 Estimate how the number of occupied cubes changes with their size in a
@@ -60,7 +68,7 @@ Supply finite XYZ vectors in metres and use heights above ground
 }
 \examples{
 metrics_boxdim(0:15, rep(0, 16), rep(3, 16))
-metrics_boxdim(0:15, rep(0, 16), rep(3, 16), box_sizes = c(1, 2, 4, 8))
+metrics_boxdim(0:15, rep(0, 16), rep(3, 16), box_sizes = c(1, 2, 4, 8), counts = TRUE)
 }
 \references{
 Seidel, D. (2018). A holistic approach to determine tree structural

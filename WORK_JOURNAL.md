@@ -438,3 +438,20 @@ Changed files
 
 - The owner requested a local commit on `dev`. Scoped it to the ENL implementation, generated bindings and help, tests, release notes, complexity plan and ENL journal entries. The earlier refactor notes and box-dimension map journal entry are separate working-tree changes. The Megaplot ENL map and its script remain in the ignored results directory. Git has no configured author identity, so the commit uses the previous commit's identity for this invocation.
 - Confirmed that the eight ENL source, generated and test files match the checked package source after normalizing line endings. The Windows R 4.6.1 package check passed 2,437 expectations with two existing notes. Reran the ENL file using the checked package, with 25 passing expectations. `git diff --check` passed. Follow-up validation on additional ALS acquisitions is still open.
+
+## 2026-12-16 — Next complexity metric after ENL
+
+- Reviewed `plan_metrics_complexity.md` against `dev` at `5775e03`. Box dimension and opt-in ENL2 are implemented. Recommend multiscale occupied-box counts next because `metrics_boxdim()` already computes them for the slope. Start with opt-in per-scale scalar outputs from the same count pass. Occupancy fractions need an agreed spatial domain, and lacunarity needs a defined window and boundary rule.
+- Reviewed git status and diff, the box-counting source, generated help and existing tests. Only this journal changed. No package tests or benchmarks ran. The next decision is the API and layer naming for per-scale counts.
+
+## 2026-12-16 — Multiscale occupied-box counts
+
+- Added `counts = TRUE` to `metrics_boxdim()` on `dev` at `5775e03`. It appends one scalar per box size in ascending order, using the same count pass as the fit. Names encode the size in metres, such as `Nbox_2m` and `Nbox_2.5m`. An empty or all-filtered selection returns zero counts and the existing missing fit. The option is off by default.
+- Added regressions for a filled cube, an independent R count on shifted grids with fractional sizes, closely spaced size names, flag validation, empty inputs and lidR formulas. The new tests first reproduced the missing argument, then the focused suite passed 40 expectations. On lidR 4.3.3's Megaplot fixture, all 156 occupied 20 m pixels matched independent floor-index counts at the four default scales with `zmin = 2`. The fit layers were identical with and without counts. No benchmark timings were collected.
+- Regenerated help with roxygen2 7.3.2. `R CMD build` and `R CMD check --no-manual` on Windows R 4.6.1 and GCC 14.3.0 passed 2,455 expectations, examples and vignettes with zero check errors or warnings and the two existing notes for `LICENSE` and lidR internal calls. The dependency repository indexes were unreachable, and all required packages were available locally. The check snapshot matches the changed package sources. `git diff --check` passed.
+- Changed `R/metrics_boxdim.R`, `man/metrics_boxdim.Rd`, `tests/testthat/test-box-dimension.R`, `NEWS.md`, `plan_metrics_complexity.md` and this journal. The next metric candidate is lacunarity, pending a choice of spatial domain and window boundary rule. Occupancy fractions need a separately agreed volume denominator.
+
+## 2026-12-16 — Multiscale box counts commit preparation
+
+- The owner requested a local commit on `dev`. Scoped it to the implementation, tests, generated help, release notes, complexity plan and the multiscale-count journal entries. The earlier CI, pull and box-dimension map notes are separate working-tree edits.
+- Confirmed that the package changes match the checked source snapshot, reran the 40 focused expectations on Windows R 4.6.1, and verified `git diff --check`. The recorded package check passed 2,455 expectations with two existing notes. Git has no configured author identity, so this invocation uses the previous commit's identity.

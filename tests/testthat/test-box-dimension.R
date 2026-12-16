@@ -27,6 +27,31 @@ test_that("half-open box counts and fit agree with independent R calculations", 
   expect_equal(actual, list(Db = unname(stats::coef(fit)[2]), Db_r2 = summary(fit)$r.squared,
                             Db_rmse = sqrt(mean(stats::residuals(fit)^2)), Db_nscales = 4L,
                             Db_intercept = unname(stats::coef(fit)[1])))
+  with_counts <- metrics_boxdim(points[, 1], points[, 2], points[, 3], rev(sizes),
+                                origin = offset, counts = TRUE)
+  count_names <- c("Nbox_0.75m", "Nbox_1.25m", "Nbox_2.5m", "Nbox_4m")
+  expected_counts <- as.list(stats::setNames(as.double(counts), count_names))
+  expect_identical(with_counts, c(actual, expected_counts))
+})
+
+test_that("occupied box counts match a filled grid at each default scale", {
+  axis <- (0:15) + 0.25
+  points <- expand.grid(x = axis, y = axis, z = axis)
+  fit <- with(points, metrics_boxdim(x, y, z))
+  expected <- list(Nbox_2m = 512, Nbox_4m = 64, Nbox_8m = 8, Nbox_16m = 1)
+  expect_identical(with(points, metrics_boxdim(x, y, z, counts = TRUE)),
+                   c(fit, expected))
+  expect_identical(with(points, metrics_boxdim(x, y, z, counts = FALSE)), fit)
+})
+
+test_that("box count names retain distinct scales and ignore display options", {
+  scales <- c(1, 1 + 1e-15, 2)
+  old <- options(digits = 3, scipen = 100, OutDec = ",")
+  on.exit(options(old))
+  actual <- metrics_boxdim(0, 0, 0, scales, counts = TRUE)
+  labels <- tail(names(actual), 3)
+  expect_identical(labels[c(1, 3)], c("Nbox_1m", "Nbox_2m"))
+  expect_identical(as.numeric(sub("^Nbox_(.*)m$", "\\1", labels)), scales)
 })
 
 test_that("box dimension applies a strict height filter and returns a stable schema", {
@@ -34,6 +59,9 @@ test_that("box dimension applies a strict height filter and returns a stable sch
                 Db_intercept = NA_real_)
   expect_identical(metrics_boxdim(numeric(), numeric(), numeric()), empty)
   expect_identical(metrics_boxdim(0:2, 0:2, 0:2, zmin = 2), empty)
+  empty_counts <- c(empty, list(Nbox_2m = 0, Nbox_4m = 0, Nbox_8m = 0, Nbox_16m = 0))
+  expect_identical(metrics_boxdim(numeric(), numeric(), numeric(), counts = TRUE), empty_counts)
+  expect_identical(metrics_boxdim(0:2, 0:2, 0:2, zmin = 2, counts = TRUE), empty_counts)
   expect_identical(metrics_boxdim(0:2, 0:2, 0:2, zmin = 1),
                    list(Db = 0, Db_r2 = NA_real_, Db_rmse = 0, Db_nscales = 4L,
                         Db_intercept = 0))
@@ -48,6 +76,9 @@ test_that("box dimension applies a strict height filter and returns a stable sch
   expect_error(metrics_boxdim(0, 0, 0, origin = c(0, 0)), "origin")
   expect_error(metrics_boxdim(0, 0, 0, zmin = NaN), "zmin")
   expect_error(metrics_boxdim(1e300, 0, 0), "box indices")
+  for (invalid in list(1, NA, NULL, "TRUE", c(TRUE, FALSE), matrix(TRUE))) {
+    expect_error(metrics_boxdim(0, 0, 0, counts = invalid), "TRUE or FALSE")
+  }
 })
 
 test_that("box dimension works in cloud and raster formulas", {
@@ -61,4 +92,19 @@ test_that("box dimension works in cloud and raster formulas", {
   explicit <- lidR::pixel_metrics(las, ~metrics_boxdim(X, Y, Z, c(1, 2, 4)), res = 10,
                                   pkg = "terra")
   expect_true(all(terra::values(explicit[["Db_nscales"]], na.rm = TRUE) == 3))
+})
+
+test_that("box count layers work when a pixel has no points above the cutoff", {
+  skip_if_not_installed("terra")
+  points <- list(x = c(1, 1, 2, 11), y = rep(1, 4), z = c(0, 1, 1, 0),
+                 i = 1:4, ReturnNumber = rep(1L, 4), NumberOfReturns = rep(1L, 4))
+  las <- suppressMessages(metric_las(points))
+  metric <- ~metrics_boxdim(X, Y, Z, box_sizes = c(4, 1, 2), zmin = 0, counts = TRUE)
+  expected <- with(points, metrics_boxdim(x, y, z, c(4, 1, 2), zmin = 0, counts = TRUE))
+  expect_identical(lidR::cloud_metrics(las, metric), expected)
+  by_pixel <- lidR::pixel_metrics(las, metric, res = 10, pkg = "terra")
+  expect_identical(names(by_pixel), names(expected))
+  expect_identical(as.vector(terra::values(by_pixel[["Nbox_1m"]])), c(2, 0))
+  expect_identical(as.vector(terra::values(by_pixel[["Nbox_4m"]])), c(1, 0))
+  expect_true(is.na(terra::values(by_pixel[["Db"]])[2]))
 })

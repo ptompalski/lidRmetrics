@@ -10,12 +10,18 @@
 #'   are retained. The default, \code{NA}, keeps all points.
 #' @param origin Numeric XYZ coordinates of the shared grid origin, in metres.
 #'   The default is \code{c(0, 0, 0)}.
+#' @param counts Logical. Set to \code{TRUE} to include the occupied cube count
+#'   at each box size.
 #' @return A named list with the dimensionless slope (\code{Db}), R-squared
 #'   (\code{Db_r2}), root mean squared log-count residual (\code{Db_rmse},
 #'   using the number of fitted scales as the denominator), number of fitted
 #'   scales (\code{Db_nscales}), and intercept (\code{Db_intercept}). An empty
 #'   selection has zero fitted scales and \code{NA} fit statistics. Constant
 #'   counts give a zero slope, zero RMSE and \code{NA} R-squared.
+#'   With \code{counts = TRUE}, one numeric count per size is appended in order
+#'   of increasing size. Names encode the edge length in metres, such as
+#'   \code{Nbox_2m} or \code{Nbox_2.5m}. An empty selection has zero occupied
+#'   cubes at every size.
 #' @details Supply finite XYZ vectors in metres and use heights above ground
 #'   when comparing canopy structure. Cubes include their lower faces and
 #'   exclude their upper faces. The same origin is used at every scale.
@@ -36,9 +42,9 @@
 #' @export
 #' @examples
 #' metrics_boxdim(0:15, rep(0, 16), rep(3, 16))
-#' metrics_boxdim(0:15, rep(0, 16), rep(3, 16), box_sizes = c(1, 2, 4, 8))
+#' metrics_boxdim(0:15, rep(0, 16), rep(3, 16), box_sizes = c(1, 2, 4, 8), counts = TRUE)
 metrics_boxdim <- function(x, y, z, box_sizes = c(2, 4, 8, 16), zmin = NA,
-                           origin = c(0, 0, 0)) {
+                           origin = c(0, 0, 0), counts = FALSE) {
   if (!all(vapply(list(x, y, z), is.vector, logical(1), mode = "numeric")) ||
       !all(is.finite(x)) || !all(is.finite(y)) || !all(is.finite(z))) {
     stop("x, y and z must be finite numeric vectors.", call. = FALSE)
@@ -59,6 +65,9 @@ metrics_boxdim <- function(x, y, z, box_sizes = c(2, 4, 8, 16), zmin = NA,
       is.nan(zmin) || is.infinite(zmin)) {
     stop("zmin must be a finite number or NA.", call. = FALSE)
   }
+  if (!is.vector(counts, "logical") || length(counts) != 1L || is.na(counts)) {
+    stop("counts must be TRUE or FALSE.", call. = FALSE)
+  }
 
   box_sizes <- sort(box_sizes)
   log_inverse <- -log(box_sizes)
@@ -71,23 +80,34 @@ metrics_boxdim <- function(x, y, z, box_sizes = c(2, 4, 8, 16), zmin = NA,
     y <- y[keep]
     z <- z[keep]
   }
-  if (!length(z)) {
-    return(list(Db = NA_real_, Db_r2 = NA_real_, Db_rmse = NA_real_, Db_nscales = 0L,
-                Db_intercept = NA_real_))
+  if (length(z)) {
+    occupied <- box_counts_cpp(x, y, z, box_sizes, origin)
+    log_count <- log(occupied)
+    mean_x <- mean(log_inverse)
+    mean_y <- mean(log_count)
+    centered_x <- log_inverse - mean_x
+    centered_y <- log_count - mean_y
+    slope <- sum(centered_x * centered_y) / sum(centered_x^2)
+    squared_error <- sum((centered_y - slope * centered_x)^2)
+    total_variation <- sum(centered_y^2)
+    r2 <- if (total_variation > 0) 1 - squared_error / total_variation else NA_real_
+    result <- list(Db = slope, Db_r2 = r2, Db_rmse = sqrt(squared_error / length(box_sizes)),
+                   Db_nscales = length(box_sizes), Db_intercept = mean_y - slope * mean_x)
+  } else {
+    occupied <- numeric(length(box_sizes))
+    result <- list(Db = NA_real_, Db_r2 = NA_real_, Db_rmse = NA_real_, Db_nscales = 0L,
+                   Db_intercept = NA_real_)
   }
 
-  log_count <- log(box_counts_cpp(x, y, z, box_sizes, origin))
-  mean_x <- mean(log_inverse)
-  mean_y <- mean(log_count)
-  centered_x <- log_inverse - mean_x
-  centered_y <- log_count - mean_y
-  slope <- sum(centered_x * centered_y) / sum(centered_x^2)
-  squared_error <- sum((centered_y - slope * centered_x)^2)
-  total_variation <- sum(centered_y^2)
-  r2 <- if (total_variation > 0) 1 - squared_error / total_variation else NA_real_
-
-  list(Db = slope, Db_r2 = r2, Db_rmse = sqrt(squared_error / length(box_sizes)),
-       Db_nscales = length(box_sizes), Db_intercept = mean_y - slope * mean_x)
+  if (counts) {
+    # Keep common sizes readable while preserving distinct floating-point sizes.
+    labels <- sprintf("%.15g", box_sizes)
+    needs_precision <- as.numeric(labels) != box_sizes
+    labels[needs_precision] <- sprintf("%.17g", box_sizes[needs_precision])
+    names(occupied) <- paste0("Nbox_", labels, "m")
+    result <- c(result, as.list(occupied))
+  }
+  result
 }
 
 #' @rdname metrics_boxdim

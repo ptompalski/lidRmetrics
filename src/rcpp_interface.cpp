@@ -617,7 +617,7 @@ SEXP texture_glcm_cpp(Rcpp::IntegerVector levels, int columns) {
 // [[Rcpp::export(rng = false)]]
 SEXP voxels_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector z,
                 double vox_size, double zmin, Rcpp::Function histogram,
-                Rcpp::Nullable<Rcpp::Function> axis = R_NilValue) {
+                Rcpp::Nullable<Rcpp::Function> axis = R_NilValue, bool enl = false) {
     const auto occupied = lidrmetrics::occupied_voxels(x.begin(), y.begin(), z.begin(),
                                                        z.size(), vox_size, cutoff(zmin));
     if (!occupied) return Rcpp::wrap(false);
@@ -687,7 +687,7 @@ SEXP voxels_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVecto
     };
     const Rcpp::RObject count = n <= static_cast<std::size_t>(INT_MAX)
         ? Rcpp::wrap(static_cast<int>(n)) : Rcpp::wrap(static_cast<double>(n));
-    return Rcpp::List::create(
+    auto result = Rcpp::List::create(
         Rcpp::_["vn"] = count,
         Rcpp::_["vFRall"] = percentage(n, counts.total),
         Rcpp::_["vFRcanopy"] = percentage(n, counts.under_canopy),
@@ -698,4 +698,8 @@ SEXP voxels_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVecto
         Rcpp::_["ClosedGapSpace"] = class_percentage(counts.closed_gap),
         Rcpp::_["Euphotic"] = class_percentage(counts.euphotic),
         Rcpp::_["Oligophotic"] = class_percentage(counts.oligophotic));
+    if (enl) {
+        result.push_back(lidrmetrics::effective_voxel_layers(*occupied), "ENL2");
+    }
+    return result;
 }

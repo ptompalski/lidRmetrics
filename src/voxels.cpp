@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <limits>
 #include <tuple>
+#include <unordered_map>
 
 namespace lidrmetrics {
 
@@ -200,6 +201,19 @@ VoxelCounts count_voxels(const std::vector<Voxel>& occupied,
         first = end;
     }
     return counts;
+}
+
+double effective_voxel_layers(const std::vector<Voxel>& occupied) {
+    std::unordered_map<double, std::size_t> layers;
+    for (const auto& voxel : occupied) {
+        ++layers[voxel.z];
+    }
+    long double squared_mass = 0;
+    for (const auto& layer : layers) {
+        squared_mass += static_cast<long double>(layer.second) * layer.second;
+    }
+    const long double total = occupied.size();
+    return static_cast<double>(total * total / squared_mass);
 }
 
 std::optional<std::vector<int>> voxel_histogram(const std::vector<Voxel>& occupied,

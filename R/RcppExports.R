@@ -53,7 +53,7 @@ texture_glcm_cpp <- function(levels, columns) {
     .Call(`_lidRmetrics_texture_glcm_cpp`, levels, columns)
 }
 
-voxels_cpp <- function(x, y, z, vox_size, zmin, histogram, axis = NULL) {
-    .Call(`_lidRmetrics_voxels_cpp`, x, y, z, vox_size, zmin, histogram, axis)
+voxels_cpp <- function(x, y, z, vox_size, zmin, histogram, axis = NULL, enl = FALSE) {
+    .Call(`_lidRmetrics_voxels_cpp`, x, y, z, vox_size, zmin, histogram, axis, enl)
 }
 

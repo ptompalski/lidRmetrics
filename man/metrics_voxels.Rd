@@ -9,7 +9,7 @@
 An object of class \code{formula} of length 2.
 }
 \usage{
-metrics_voxels(x, y, z, vox_size = 1, zmin = NA)
+metrics_voxels(x, y, z, vox_size = 1, zmin = NA, enl = FALSE)
 
 .metrics_voxels
 }
@@ -23,6 +23,10 @@ normally metres.}
 
 \item{zmin}{Optional cutoff in metres, applied strictly to rounded voxel
 heights. The default, \code{NA}, keeps all voxels.}
+
+\item{enl}{Logical. Set to \code{TRUE} to include the effective number of
+layers. Each horizontal row of voxels forms one layer of thickness
+\code{vox_size}. The default is \code{FALSE}.}
 }
 \value{
 A named list with the occupied voxel count (\code{vn}), percentage
@@ -31,7 +35,9 @@ A named list with the occupied voxel count (\code{vn}), percentage
   Vertical histogram metrics are \code{vzsd}, \code{vzcv} and \code{vzrumple}.
   Canopy classes are percentages named \code{OpenGapSpace},
   \code{ClosedGapSpace}, \code{Euphotic} and \code{Oligophotic}.
-  An empty selection returns \code{NULL}. Absent canopy classes have
+  When \code{enl = TRUE}, \code{ENL2} is appended. An empty selection
+  returns \code{NULL} by default and a named list of missing values
+  when \code{enl = TRUE}. Absent canopy classes have
   \code{NA} percentages. Undefined histogram summaries can be non-finite.
 }
 \description{
@@ -47,9 +53,15 @@ Open and closed gaps are empty voxels above and below the highest
   \code{vzcv} is their coefficient of variation in percent.
   \code{vzrumple} uses the Euclidean distance between the scaled histogram
   frequencies and their lower bin edges, divided by the histogram height.
+  \code{ENL2} is the inverse Simpson effective number of layers,
+  \eqn{1 / \sum_i p_i^2}{1 / sum(p_i^2)}, where \eqn{p_i} is the share of retained voxels
+  in layer \eqn{i}. Each occupied voxel contributes once to the layer
+  at its rounded height. This is an adaptation of the terrestrial
+  laser scanning metric to the voxel grid used by this function.
 }
 \examples{
 metrics_voxels(c(0, 0, 0, 1), c(0, 0, 0, 1), c(0, 1, 3, 1))
+metrics_voxels(c(0, 0, 0, 1), c(0, 0, 0, 1), c(0, 1, 3, 1), enl = TRUE)
 }
 \references{
 Lefsky, M. A., Cohen, W. B., Acker, S. A., Parker, G. G.,
@@ -57,6 +69,11 @@ Lefsky, M. A., Cohen, W. B., Acker, S. A., Parker, G. G.,
   structure and biophysical properties of Douglas-fir western hemlock forests.
   Remote Sensing of Environment, 70, 339–361.
   \doi{10.1016/S0034-4257(99)00052-8}.
+  Ehbrecht, M., Schall, P., Juchheim, J., Ammer, C. and Seidel, D. (2016).
+  Effective number of layers: A new measure for quantifying three-dimensional
+  stand structure based on sampling with terrestrial LiDAR.
+  Forest Ecology and Management, 380, 212–223.
+  \doi{10.1016/j.foreco.2016.09.003}.
 }
 \seealso{
 Use \code{.metrics_voxels} as a lidR formula with default arguments with 1-unit voxels.

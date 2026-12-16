@@ -42,6 +42,9 @@ VoxelCounts count_voxels(const std::vector<Voxel>& occupied,
                          const double* x, std::size_t nx, const double* y, std::size_t ny,
                          const double* z, std::size_t nz);
 
+// Compute inverse Simpson diversity of occupied voxel counts per layer.
+double effective_voxel_layers(const std::vector<Voxel>& occupied);
+
 // Count rounded heights with the legacy right-closed histogram and boundary tolerance.
 std::optional<std::vector<int>> voxel_histogram(const std::vector<Voxel>& occupied,
     const double* breaks, std::size_t size, double height_range);

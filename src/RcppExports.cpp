@@ -188,8 +188,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // voxels_cpp
-SEXP voxels_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector z, double vox_size, double zmin, Rcpp::Function histogram, Rcpp::Nullable<Rcpp::Function> axis);
-RcppExport SEXP _lidRmetrics_voxels_cpp(SEXP xSEXP, SEXP ySEXP, SEXP zSEXP, SEXP vox_sizeSEXP, SEXP zminSEXP, SEXP histogramSEXP, SEXP axisSEXP) {
+SEXP voxels_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector z, double vox_size, double zmin, Rcpp::Function histogram, Rcpp::Nullable<Rcpp::Function> axis, bool enl);
+RcppExport SEXP _lidRmetrics_voxels_cpp(SEXP xSEXP, SEXP ySEXP, SEXP zSEXP, SEXP vox_sizeSEXP, SEXP zminSEXP, SEXP histogramSEXP, SEXP axisSEXP, SEXP enlSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
@@ -199,7 +199,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type zmin(zminSEXP);
     Rcpp::traits::input_parameter< Rcpp::Function >::type histogram(histogramSEXP);
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::Function> >::type axis(axisSEXP);
-    rcpp_result_gen = Rcpp::wrap(voxels_cpp(x, y, z, vox_size, zmin, histogram, axis));
+    Rcpp::traits::input_parameter< bool >::type enl(enlSEXP);
+    rcpp_result_gen = Rcpp::wrap(voxels_cpp(x, y, z, vox_size, zmin, histogram, axis, enl));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -218,7 +219,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_lidRmetrics_rumple_area_cpp", (DL_FUNC) &_lidRmetrics_rumple_area_cpp, 2},
     {"_lidRmetrics_texture_canopy_cpp", (DL_FUNC) &_lidRmetrics_texture_canopy_cpp, 6},
     {"_lidRmetrics_texture_glcm_cpp", (DL_FUNC) &_lidRmetrics_texture_glcm_cpp, 2},
-    {"_lidRmetrics_voxels_cpp", (DL_FUNC) &_lidRmetrics_voxels_cpp, 7},
+    {"_lidRmetrics_voxels_cpp", (DL_FUNC) &_lidRmetrics_voxels_cpp, 8},
     {NULL, NULL, 0}
 };
 

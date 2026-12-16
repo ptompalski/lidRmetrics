@@ -1,7 +1,7 @@
 # Plan — additional forest structural complexity metrics
 
-Status: **box dimension in development**. The owner approved explicit box sizes and a default suited to ALS on 2026-12-15. The other candidates remain deferred.
-Primary plan: [PLAN.md](PLAN.md). The scope for this feature is the standalone box dimension metric. Existing metric sets and voxel semantics are outside that scope. Direct lasR integration is a separate future decision.
+Status: **box dimension and optional ENL in development**. The owner approved explicit box sizes and a default suited to ALS on 2026-12-15, then requested that ENL reuse the occupied grid in the voxel metric. The other candidates remain deferred.
+Primary plan: [PLAN.md](PLAN.md). Existing metric sets and default voxel semantics are outside this scope. Direct lasR integration is a separate future decision.
 
 ## 1. Motivation
 
@@ -16,7 +16,7 @@ Crown cross-sectional profiles, crown volume and surface area may be useful at i
 | Priority | Metric | Proposed function | Effort | Status |
 |---|---|---|---|---|
 | 1 | Box-counting dimension | metrics_boxdim() | Low–medium | First candidate |
-| 2 | Effective number of layers (ENL) | metrics_enl() | Low | First candidate |
+| 2 | Effective number of layers (ENL) | metrics_voxels(..., enl = TRUE) | Low | Optional ENL2 output |
 | 3 | Multiscale voxel occupancy | metrics_voxels_multiscale() (name provisional) | Low | Reuse box counts |
 | 4 | Lacunarity | metrics_lacunarity() | Medium–high | Next candidate |
 | 5 | Height Gini coefficient | metrics_gini() | Low | Evaluate |
@@ -88,7 +88,7 @@ Ehbrecht et al. (2016) [7] use Hill-number diversity to quantify vertical vegeta
 
 ENL_2 equals 1 for a single occupied layer and k for k equally occupied layers; it is a useful effective layer count rather than an arbitrary entropy scale. Consider exposing the three Hill orders, with order 2 as the primary metric. Distinguish occupancy-weighted ENL from return-count or LAD-weighted variants; these are different metrics. A voxel-based ALS adaptation should be explicitly labelled, not asserted identical to the original TLS method until the layer sampling and normalization protocol is replicated.
 
-Proposed interface: metrics_enl(x, y, z, vox_size = 1, dz = 1, zmin = NA, orders = c(0, 1, 2)); provisional defaults. Define XY voxel resolution, layer height/alignment (especially when dz differs from vox_size), denominator, extent, filters and NA for no occupancy. Derive layer occupancy from sparse unique cells; avoid counting multiple returns within a cell repeatedly. If using point counts or LAD, provide explicitly named variants. Verify known distributions, including unequal layer masses and zero bins. Compare with existing zentropy, VCI, LAD and voxel vertical metrics; ENL1 is a transformation of Shannon entropy when computed on the same distribution.
+The first implementation adds `ENL2` to `metrics_voxels()` when `enl = TRUE`. Each horizontal row of the existing rounded grid is a layer of thickness `vox_size`, so the default 1 m voxels give 1 m layers. The denominator is all occupied voxels after the existing filter on rounded heights, and each occupied voxel counts once. Empty selections yield missing values when ENL is requested. Only order 2 is exposed. Comparing with zentropy, VCI, LAD and other voxel metrics across ALS acquisitions remains future work.
 
 ## 5. Multiscale occupancy
 
@@ -134,7 +134,7 @@ Separate computational correctness from sensitivity and ecological validity.
 - [ ] Gate: existing refactor complete and reviewed; owner authorizes this plan.
 - [ ] Verify primary methods, reference implementations and licence/attribution; settle APIs, definitions and edge-case conventions.
 - [x] Implement box dimension reference, synthetic tests, exact C++ kernel and R wrapper/shortcut; compare with rTwig where compatible.
-- [ ] Implement ENL with explicit occupancy definition and Hill-order tests.
+- [x] Implement inverse-Simpson ENL with explicit occupancy and layer definitions, hand-computed tests and lidR integration.
 - [ ] Assess multiscale occupancy outputs and share intermediates without changing legacy voxel metrics.
 - [ ] Run ALS sensitivity and benchmark experiments for these initial metrics; document results and review defaults with owner.
 - [ ] Implement lacunarity reference and validated optimized kernel; compare with lacunr; evaluate memory and boundary effects.
@@ -163,3 +163,7 @@ DOIs/links below were checked when preparing this plan. These are starting refer
 2026-12-12: owner confirmed sequence: finish existing code refactor first, then add new metrics. This plan captures the literature findings and candidate methods for later review. No implementation or change to the existing plan's scope is authorized. Proposed priorities and interfaces require confirmation when this work is activated.
 
 2026-12-15: owner requested user-specified sizes and an ALS default for standalone box dimension. The first implementation uses 2, 4, 8 and 16 m after the Megaplot comparison described above. A source comparison with rTwig matched counts and slopes on 100 clouds using the same sizes and grid origin.
+
+2026-12-16: owner requested integrating ENL into the voxel metric to avoid repeated voxelization. The first ALS adaptation uses the grid and cutoff of `metrics_voxels()` and exposes order 2 as an opt-in output.
+
+2026-12-16: simplified the opt-in to `enl = TRUE`. Each horizontal voxel row is one ENL layer, with thickness set by `vox_size`.

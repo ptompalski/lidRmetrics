@@ -1,11 +1,21 @@
 #include <Rcpp.h>
 #include <functional>
+#include "box_dimension.h"
 #include "height_distribution.h"
 #include "returns.h"
 #include "rumple.h"
 #include "texture.h"
 #include "vertical_profile.h"
 #include "voxels.h"
+
+// [[Rcpp::export]]
+Rcpp::NumericVector box_counts_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y,
+                                   Rcpp::NumericVector z, Rcpp::NumericVector sizes,
+                                   Rcpp::NumericVector origin) {
+    return Rcpp::wrap(lidrmetrics::box_counts(x.begin(), y.begin(), z.begin(), x.size(),
+                                            sizes.begin(), sizes.size(),
+                                            {origin[0], origin[1], origin[2]}));
+}
 
 namespace {
 

@@ -10,6 +10,21 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// box_counts_cpp
+Rcpp::NumericVector box_counts_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector z, Rcpp::NumericVector sizes, Rcpp::NumericVector origin);
+RcppExport SEXP _lidRmetrics_box_counts_cpp(SEXP xSEXP, SEXP ySEXP, SEXP zSEXP, SEXP sizesSEXP, SEXP originSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type z(zSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type sizes(sizesSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type origin(originSEXP);
+    rcpp_result_gen = Rcpp::wrap(box_counts_cpp(x, y, z, sizes, origin));
+    return rcpp_result_gen;
+END_RCPP
+}
 // basic_cpp
 SEXP basic_cpp(SEXP z, double zmin);
 RcppExport SEXP _lidRmetrics_basic_cpp(SEXP zSEXP, SEXP zminSEXP) {
@@ -190,6 +205,7 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_lidRmetrics_box_counts_cpp", (DL_FUNC) &_lidRmetrics_box_counts_cpp, 5},
     {"_lidRmetrics_basic_cpp", (DL_FUNC) &_lidRmetrics_basic_cpp, 2},
     {"_lidRmetrics_metric_set_cpp", (DL_FUNC) &_lidRmetrics_metric_set_cpp, 14},
     {"_lidRmetrics_height_statistics_cpp", (DL_FUNC) &_lidRmetrics_height_statistics_cpp, 9},

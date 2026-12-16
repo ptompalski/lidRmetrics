@@ -1,7 +1,7 @@
 # Plan — additional forest structural complexity metrics
 
-Status: **deferred until the existing Rcpp/C++ refactor is complete and reviewed**.
-Primary plan: [PLAN.md](PLAN.md). This is a separate future feature-development plan, not an expansion of the current refactoring scope. Do not start implementation, alter the existing metric sets, or change current voxel semantics on the basis of this document alone. Obtain owner approval to activate this plan after the refactor's correctness, performance and release-readiness criteria have been met. Direct lasR integration is a separate future decision, not a prerequisite.
+Status: **box dimension in development**. The owner approved explicit box sizes and a default suited to ALS on 2026-12-15. The other candidates remain deferred.
+Primary plan: [PLAN.md](PLAN.md). The scope for this feature is the standalone box dimension metric. Existing metric sets and voxel semantics are outside that scope. Direct lasR integration is a separate future decision.
 
 ## 1. Motivation
 
@@ -49,25 +49,26 @@ Published applications:
 - Liu et al. (2022) [5]: cautions against treating individual-tree and stand-level dimensions as interchangeable or aggregating tree values as stand values. Investigates improved estimation using entropy and the problem of scaling between trees and stands.
 - Reuter et al. (2026) [6]: comparison with canopy entropy, useful for understanding methodological differences.
 
-### Proposed interface (illustrative)
+### First implementation
 
 ```r
 metrics_boxdim(
   x, y, z,
-  box_sizes = c(16, 8, 4, 2, 1, 0.5),
-  zmin = NA
+  box_sizes = c(2, 4, 8, 16),
+  zmin = NA,
+  origin = c(0, 0, 0)
 )
 
 lidR::pixel_metrics(las, ~metrics_boxdim(X, Y, Z, zmin = 2), res = 20)
 ```
 
-Consider explicit scales and an optional bounding-cube/halving mode (with user-defined lower cutoff). Fixed scales and origin are preferable candidates for comparison across pixels and dates; adaptive extents may be useful for trees but alter the fitted scale range. Do not select defaults before sensitivity analysis. An exact dyadic series beginning at 100 or 30 m does not necessarily contain 0.5 m; define cutoff inclusion explicitly rather than silently inserting an extra scale. Determine whether fitting uses physical or relative edge length (same slope for a fixed starting edge, different intercept).
+Fit every supplied size with a common origin in metres. For the initial area-based default, a Megaplot trial compared 0.5–16, 1–16, 2–16 and 1–8 m at dyadic scales in 20 and 40 m cells. Nearly every retained return occupied its own 0.5 m box at full density. Of the four ranges, 2–16 m had the smallest median slope change in both 20 and 40 m cells after 50% thinning. Density effects remained substantial. This one-cloud result supports a starting default and warrants broader sensitivity testing. Adaptive bounding-cube scales remain a possible extension for trees.
 
-Proposed output: named scalar list containing Db, Db_r2, Db_rmse, Db_nscales and Db_intercept; consider Db_slope_se and opt-in fixed-schema counts by scale (e.g., Db_nvox_1m). RMSE denominator, NA policies, minimum usable scales and naming/ordering require specification. Return counts and scales for diagnostics via a separate detailed helper if needed; raster metric output must remain flat and predictable. Never silently discard saturated scales or fit a different scale range for each pixel by default. If automatic scale selection is offered, report actual scales and selection rule.
+The named scalar list contains `Db`, `Db_r2`, `Db_rmse`, `Db_nscales` and `Db_intercept`. The intercept uses the physical edge length in metres. RMSE divides the sum of squared log-count residuals by the number of fitted scales. Require at least three distinct sizes. An empty or all-filtered cloud returns zero fitted scales and `NA` fit statistics. Constant counts give a zero slope and RMSE and undefined R-squared. A separate helper for per-scale counts remains a possible extension.
 
 ### Implementation
 
-Begin with a transparent independent R reference: explicit grid origin, integer floor-based voxel indices and unique occupied triples at each requested resolution; OLS with intercept. Validate the origin, inclusive outer boundary, half-open cells, negative coordinates and exact boundary floating-point behaviour. A fixed pixel boundary may need to be supplied explicitly because XYZ vectors do not necessarily encode the pixel footprint.
+Use an independent R reference in tests with an explicit grid origin, floor-based voxel indices and unique occupied triples at each requested resolution. The grid is unbounded and each cube is half-open, inclusive at the lower face. The first implementation counts boxes independently at each scale and tests the fit against R's `lm()`.
 
 For dyadic, consistently aligned, nested grids, compute occupied fine voxels once and map unique integer keys to parent cells using floor division; deduplicate at each coarser scale. This is exact only if grids share an origin and nesting/boundary convention. Existing lidRmetrics rounding-to-centre semantics cannot automatically be reused for nested floor-index grids; preserve legacy metrics unchanged and use a clearly specified occupancy mode for new metrics. Arbitrary scales require independent voxel counting or another validated exact algorithm. Use checked integer coordinates and overflow-safe keys, avoid dense 3D arrays, and keep C++ core independent of R. Do not count empty voxels for Db. No implicit point thinning, rotation or smoothing.
 
@@ -128,11 +129,11 @@ Separate computational correctness from sensitivity and ecological validity.
 - Assess redundancy/correlation with existing metrics, added predictive value for inventory attributes or growth using independent/spatially blocked validation, and practical interpretability. Do not equate predictive gain with ecological validity.
 - Record runtime, allocations, peak RSS, hardware, software, compiler, parameters and accuracy using the refactor's benchmark framework. Test single-threaded kernels and existing lidR parallel workflows; keep outputs and tests deterministic. Add reference citations in roxygen2 and vignettes; document scale/density limitations prominently.
 
-## 9. Deferred implementation checklist
+## 9. Implementation checklist
 
 - [ ] Gate: existing refactor complete and reviewed; owner authorizes this plan.
 - [ ] Verify primary methods, reference implementations and licence/attribution; settle APIs, definitions and edge-case conventions.
-- [ ] Implement box dimension reference, synthetic tests, exact C++ kernel and R wrapper/shortcut; compare with rTwig where compatible.
+- [x] Implement box dimension reference, synthetic tests, exact C++ kernel and R wrapper/shortcut; compare with rTwig where compatible.
 - [ ] Implement ENL with explicit occupancy definition and Hill-order tests.
 - [ ] Assess multiscale occupancy outputs and share intermediates without changing legacy voxel metrics.
 - [ ] Run ALS sensitivity and benchmark experiments for these initial metrics; document results and review defaults with owner.
@@ -160,3 +161,5 @@ DOIs/links below were checked when preparing this plan. These are starting refer
 ## 11. Decision log
 
 2026-12-12: owner confirmed sequence: finish existing code refactor first, then add new metrics. This plan captures the literature findings and candidate methods for later review. No implementation or change to the existing plan's scope is authorized. Proposed priorities and interfaces require confirmation when this work is activated.
+
+2026-12-15: owner requested user-specified sizes and an ALS default for standalone box dimension. The first implementation uses 2, 4, 8 and 16 m after the Megaplot comparison described above. A source comparison with rTwig matched counts and slopes on 100 clouds using the same sizes and grid origin.

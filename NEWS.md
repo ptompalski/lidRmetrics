@@ -8,6 +8,10 @@
 - Added optional effective number of layers (`ENL2`) to `metrics_voxels()`.
   Set `enl = TRUE` to use horizontal voxel rows as layers of thickness `vox_size`.
 
+- Added `metrics_lacunarity()` for 3D gliding-box lacunarity. The function uses
+  binary voxel occupancy and returns one value per requested window size.
+  Supply explicit grid dimensions for comparisons on a fixed domain.
+
 # lidRmetrics 0.2.0
 
 ## Faster metric calculations with a C++ core

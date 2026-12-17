@@ -1,6 +1,6 @@
 # Plan — additional forest structural complexity metrics
 
-Status: **box dimension, multiscale occupied-box counts and optional ENL in development**. The owner approved an ALS default for box sizes, asked to reuse the occupied grid for ENL and approved exposing per-scale counts from box dimension.
+Status: **box dimension, multiscale occupied-box counts, optional ENL and standalone lacunarity in development**. The owner approved an ALS default for box sizes, asked to reuse the occupied grid for ENL and approved exposing per-scale counts from box dimension.
 Primary plan: [PLAN.md](PLAN.md). Existing metric sets and default voxel semantics are outside this scope. Direct lasR integration is a separate future decision.
 
 ## 1. Motivation
@@ -18,7 +18,7 @@ Crown cross-sectional profiles, crown volume and surface area may be useful at i
 | 1 | Box-counting dimension | metrics_boxdim() | Low–medium | Implemented |
 | 2 | Effective number of layers (ENL) | metrics_voxels(..., enl = TRUE) | Low | Optional ENL2 output |
 | 3 | Multiscale voxel occupancy | metrics_boxdim(..., counts = TRUE) | Low | Optional per-scale counts |
-| 4 | Lacunarity | metrics_lacunarity() | Medium–high | Next candidate |
+| 4 | Lacunarity | metrics_lacunarity() | Medium–high | Standalone raw per-scale output |
 | 5 | Height Gini coefficient | metrics_gini() | Low | Evaluate |
 | 6 | Normalized rumple | TBD | Low once definition selected | Evaluate |
 | 7 | Canopy entropy | metrics_canopyentropy() | Medium–high | Later |
@@ -105,9 +105,9 @@ Lacunarity captures how heterogeneous spatial gaps/occupancy are at a given scal
 
 M_r is occupied voxel mass within each overlapping box of size r. Under uniform nonzero mass, Lambda = 1; greater variation raises the value. Empty windows must be included according to the chosen domain and boundary rule. Use population variance for this moment-ratio definition, and verify the exact convention of any external comparator. Define undefined zero-mean cases. Distinguish binary occupancy from return-density weights.
 
-Proposed interface: metrics_lacunarity(x, y, z, vox_size, box_sizes, zmin = NA, ...); parameters and outputs pending study. Distinguish base voxel size (physical resolution) from window side (integer voxel counts or explicitly converted physical sizes). Fix window stride, domain/shape, padding and periodic/nonperiodic treatment; periodic boundaries are not automatically desirable for clipped plots. Offer fixed per-scale outputs first; normalized lacunarity or curve summaries require a documented definition. Benchmark dense summed-volume tables (3D prefix sums, constant-time window queries), separable sliding sums and memory-aware/sparse alternatives. Do not assume a sparse occupancy map alone makes overlapping-window calculations cheap. Guard memory and dimension overflow.
+`metrics_lacunarity(x, y, z, vox_size, box_sizes, zmin = NA, origin = c(0, 0, 0), dimensions = NULL)` uses the same half-open voxel indexing as box dimension. The base voxel edge length is in metres, and window edge lengths are whole numbers of voxels. The stride is one voxel. Only windows fully inside the rectangular domain contribute. Empty windows contribute zero mass. By default the domain bounds the retained occupied voxels. With explicit dimensions, the origin is the lower domain corner, and points outside the domain are excluded. Fixed domains let plots and surveys include the same footprint and vertical extent.
 
-Use the open-source lacunr package, its examples and published supplement [9] as a reference; check exact boundary and normalization settings and code licence. Its demonstration of pre/post-fire changes is relevant to forest disturbance. Footprint, height extent, terrain, occlusion and empty regions outside sampled domains can create spurious heterogeneity. Define comparable domains before comparing dates.
+The named scalar output contains one raw value per requested scale, such as `Lac_2vox`. Zero mean occupancy and windows larger than any domain dimension yield `NA`. An exact summed-volume grid gives constant-time mass queries and has a 256 MiB allocation limit for its padded array. Use the fixed-boundary raw output of `lacunr` [9] on an identical binary domain for reference comparisons. Footprint, height extent, terrain, occlusion and empty regions outside sampled domains can affect the result. Normalized lacunarity, periodic boundaries and curve summaries are possible extensions requiring separate decisions.
 
 ## 7. Canopy entropy (later)
 
@@ -139,7 +139,7 @@ Separate computational correctness from sensitivity and ecological validity.
 - [x] Implement inverse-Simpson ENL with explicit occupancy and layer definitions, hand-computed tests and lidR integration.
 - [x] Expose optional multiscale occupied-box counts from the existing fit and verify them against synthetic grids and lidR pixel metrics.
 - [ ] Run ALS sensitivity and benchmark experiments for these initial metrics; document results and review defaults with owner.
-- [ ] Implement lacunarity reference and validated optimized kernel; compare with lacunr; evaluate memory and boundary effects.
+- [x] Implement fixed-boundary lacunarity with a brute-force reference and a validated summed-volume kernel. Raw results matched `lacunr` exactly at 481 scales across 100 synthetic grids and at all four scales in 134 Megaplot pixels with retained returns. The other 22 pixels returned missing values. Tests cover the dense-grid limit, face inclusion and empty windows. Broader ALS sensitivity remains open.
 - [ ] Review height Gini, normalized rumple and canopy entropy methods; prioritize on evidence. Crown metrics and SSCI remain optional.
 - [ ] Consider opt-in metrics_complexity() only after standalone functions are stable; never expand sets 1–3 without an explicit compatibility decision.
 - [ ] Complete tests, R CMD check, CI, roxygen docs, vignette, NEWS and performance report. Review release separately.

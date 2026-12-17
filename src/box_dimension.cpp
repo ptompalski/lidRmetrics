@@ -1,21 +1,13 @@
 #include "box_dimension.h"
+#include "box_grid.h"
 
 #include <algorithm>
-#include <cmath>
-#include <cstdint>
-#include <stdexcept>
 
 namespace lidrmetrics {
 namespace {
 
 std::int64_t box_index(double coordinate, double origin, double size) {
-    const double index = std::floor((coordinate - origin) / size);
-    // Beyond this range, a double cannot represent consecutive grid indices.
-    constexpr double index_limit = 0x1p53;
-    if (!(index > -index_limit && index < index_limit)) {
-        throw std::range_error("Coordinates and box sizes must give representable box indices.");
-    }
-    return static_cast<std::int64_t>(index);
+    return checked_grid_index(floor_grid_index(coordinate, origin, size));
 }
 
 } // namespace

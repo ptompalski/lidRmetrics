@@ -25,6 +25,23 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// lacunarity_cpp
+Rcpp::NumericVector lacunarity_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector z, double voxel_size, Rcpp::IntegerVector sizes, double zmin, Rcpp::NumericVector origin, Rcpp::IntegerVector dimensions);
+RcppExport SEXP _lidRmetrics_lacunarity_cpp(SEXP xSEXP, SEXP ySEXP, SEXP zSEXP, SEXP voxel_sizeSEXP, SEXP sizesSEXP, SEXP zminSEXP, SEXP originSEXP, SEXP dimensionsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type z(zSEXP);
+    Rcpp::traits::input_parameter< double >::type voxel_size(voxel_sizeSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type sizes(sizesSEXP);
+    Rcpp::traits::input_parameter< double >::type zmin(zminSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type origin(originSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type dimensions(dimensionsSEXP);
+    rcpp_result_gen = Rcpp::wrap(lacunarity_cpp(x, y, z, voxel_size, sizes, zmin, origin, dimensions));
+    return rcpp_result_gen;
+END_RCPP
+}
 // basic_cpp
 SEXP basic_cpp(SEXP z, double zmin);
 RcppExport SEXP _lidRmetrics_basic_cpp(SEXP zSEXP, SEXP zminSEXP) {
@@ -207,6 +224,7 @@ END_RCPP
 
 static const R_CallMethodDef CallEntries[] = {
     {"_lidRmetrics_box_counts_cpp", (DL_FUNC) &_lidRmetrics_box_counts_cpp, 5},
+    {"_lidRmetrics_lacunarity_cpp", (DL_FUNC) &_lidRmetrics_lacunarity_cpp, 8},
     {"_lidRmetrics_basic_cpp", (DL_FUNC) &_lidRmetrics_basic_cpp, 2},
     {"_lidRmetrics_metric_set_cpp", (DL_FUNC) &_lidRmetrics_metric_set_cpp, 14},
     {"_lidRmetrics_height_statistics_cpp", (DL_FUNC) &_lidRmetrics_height_statistics_cpp, 9},

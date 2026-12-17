@@ -2,6 +2,7 @@
 #include <functional>
 #include "box_dimension.h"
 #include "height_distribution.h"
+#include "lacunarity.h"
 #include "returns.h"
 #include "rumple.h"
 #include "texture.h"
@@ -413,6 +414,20 @@ Rcpp::RObject set_result(lidrmetrics::Heights<T>& heights, const Rcpp::NumericVe
 }
 
 } // namespace
+
+// [[Rcpp::export(rng = false)]]
+Rcpp::NumericVector lacunarity_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y,
+                                   Rcpp::NumericVector z, double voxel_size,
+                                   Rcpp::IntegerVector sizes, double zmin,
+                                   Rcpp::NumericVector origin, Rcpp::IntegerVector dimensions) {
+    std::optional<std::array<int, 3>> shape;
+    if (dimensions.size()) {
+        shape = std::array<int, 3>{dimensions[0], dimensions[1], dimensions[2]};
+    }
+    return Rcpp::wrap(lidrmetrics::lacunarity(x.begin(), y.begin(), z.begin(), x.size(),
+                                            voxel_size, sizes.begin(), sizes.size(), cutoff(zmin),
+                                            {origin[0], origin[1], origin[2]}, shape));
+}
 
 // Run the basic height kernel for an R integer or double vector.
 // [[Rcpp::export(rng = false)]]

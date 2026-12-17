@@ -5,6 +5,10 @@ box_counts_cpp <- function(x, y, z, sizes, origin) {
     .Call(`_lidRmetrics_box_counts_cpp`, x, y, z, sizes, origin)
 }
 
+lacunarity_cpp <- function(x, y, z, voxel_size, sizes, zmin, origin, dimensions) {
+    .Call(`_lidRmetrics_lacunarity_cpp`, x, y, z, voxel_size, sizes, zmin, origin, dimensions)
+}
+
 basic_cpp <- function(z, zmin) {
     .Call(`_lidRmetrics_basic_cpp`, z, zmin)
 }
